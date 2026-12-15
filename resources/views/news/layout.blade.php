@@ -245,9 +245,13 @@
             <section class="footer-newsletter" aria-labelledby="footer-newsletter-title">
                 <span class="eyebrow">EL PULSO LOCAL</span>
                 <h2 id="footer-newsletter-title">Lo bueno también se comparte.</h2>
-                <p>Apúntate y descubre historias nuevas en tu correo.</p>
+                <p>Apúntate y confirma tu correo para recibir nuestras historias locales.</p>
                 <form action="{{ route('newsletter.store') }}" method="post" class="footer-subscribe-form">
                     @csrf
+                    <div class="newsletter-honeypot" aria-hidden="true">
+                        <label for="newsletter-website">Sitio web</label>
+                        <input id="newsletter-website" type="text" name="website" tabindex="-1" autocomplete="off">
+                    </div>
                     <label class="sr-only" for="newsletter-email">Tu correo electrónico</label>
                     <div class="subscribe-input">
                         <input id="newsletter-email" type="email" name="email" value="{{ old('email') }}" placeholder="tu@correo.com" maxlength="254" autocomplete="email" required>
@@ -255,12 +259,13 @@
                     </div>
                     @error('email')<span class="field-error" role="alert">{{ $message }}</span>@enderror
                     @error('consent')<span class="field-error" role="alert">{{ $message }}</span>@enderror
+                    @error('newsletter')<span class="field-error" role="alert">{{ $message }}</span>@enderror
                     <label class="newsletter-consent">
                         <input type="checkbox" name="consent" value="1" required @checked(old('consent'))>
                         <span>Acepto recibir el boletín por correo.</span>
                     </label>
                     @if(session('newsletter_status'))
-                        <p class="newsletter-feedback" role="status" data-nice-alert="success" data-nice-alert-title="Boletín Click 21">{{ session('newsletter_status') }}</p>
+                        <div hidden data-nice-alert="success" data-nice-alert-title="Boletín Click 21" data-nice-alert-text="{{ session('newsletter_status') }}"></div>
                     @endif
                 </form>
             </section>

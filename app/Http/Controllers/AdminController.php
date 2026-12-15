@@ -67,7 +67,7 @@ class AdminController extends Controller
                 ? Article::where('user_id', auth()->id())->where('status', 'draft')->count()
                 : Article::where('status', 'draft')->count(),
             'categories' => Category::count(),
-            'subscribers' => NewsletterSubscriber::count(),
+            'subscribers' => NewsletterSubscriber::query()->whereNotNull('confirmed_at')->count(),
         ];
 
         return view('admin.dashboard', compact('articles', 'counts', 'typeFilter', 'search'));

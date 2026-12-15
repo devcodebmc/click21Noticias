@@ -320,11 +320,13 @@ class NewsroomTest extends TestCase
             'email' => 'lector@click21.test',
             'consented_at' => now(),
             'subscribed_at' => now(),
+            'confirmed_at' => now(),
         ]);
         NewsletterSubscriber::create([
             'email' => 'comunidad@click21.test',
             'consented_at' => now(),
             'subscribed_at' => now(),
+            'confirmed_at' => now(),
         ]);
 
         $this->actingAs($admin)
@@ -758,6 +760,15 @@ class NewsroomTest extends TestCase
 
     public function test_newsletter_signups_require_consent_and_can_be_managed_by_an_editor(): void
     {
+        Mail::fake();
+
+        $this->withSession(['newsletter_status' => 'Mensaje de prueba'])
+            ->get('/')
+            ->assertOk()
+            ->assertSee('<div hidden data-nice-alert="success"', false)
+            ->assertSee('data-nice-alert-text="Mensaje de prueba"', false)
+            ->assertDontSee('newsletter-feedback', false);
+
         $this->from('/')
             ->post(route('newsletter.store'), [
                 'email' => 'lectora@example.com',
@@ -775,17 +786,62 @@ class NewsroomTest extends TestCase
 
         $this->assertDatabaseHas('newsletter_subscribers', [
             'email' => 'lectora@example.com',
+            'confirmed_at' => null,
         ]);
 
         $this->post(route('newsletter.store'), [
             'email' => 'lectora@example.com',
             'consent' => '1',
-        ])->assertSessionHas('newsletter_status');
+        ])->assertSessionHas('newsletter_status', 'Ya te enviamos un enlace de confirmación. Revisa tu correo o la carpeta de spam.');
 
         $this->assertDatabaseCount('newsletter_subscribers', 1);
+        Mail::assertSent(\App\Mail\NewsletterConfirmationMail::class, 1);
 
         $editor = User::factory()->create();
         $subscriber = NewsletterSubscriber::firstOrFail();
+        $confirmationMail = Mail::sent(\App\Mail\NewsletterConfirmationMail::class)->first();
+        $confirmationUrl = $confirmationMail->confirmationUrl;
+        $this->assertStringContainsString('Revisar solicitud', $confirmationMail->render());
+        $expiredUrl = URL::temporarySignedRoute(
+            'newsletter.confirm',
+            now()->subMinute(),
+            ['subscriber' => $subscriber->id],
+        );
+
+        $this->get($expiredUrl)->assertForbidden();
+
+        $this->get($confirmationUrl)
+            ->assertOk()
+            ->assertSee('Tu suscripción quedó confirmada.');
+        $this->assertNotNull($subscriber->fresh()->confirmed_at);
+        Mail::assertSent(
+            \App\Mail\NewsletterBroadcastMail::class,
+            fn ($mail) => $mail->hasTo($subscriber->email),
+        );
+        $welcomeMail = Mail::sent(
+            \App\Mail\NewsletterBroadcastMail::class,
+            fn ($mail) => $mail->hasTo($subscriber->email),
+        )->first();
+        $this->assertStringContainsString('Tu correo quedó confirmado.', $welcomeMail->render());
+
+        $this->actingAs($editor)
+            ->get(route('admin.newsletter.index'))
+            ->assertOk()
+            ->assertSee($subscriber->email);
+
+        $this->get($confirmationUrl)
+            ->assertOk()
+            ->assertSee('Tu correo ya estaba confirmado.');
+        $this->post(route('newsletter.store'), [
+            'email' => 'lectora@example.com',
+            'consent' => '1',
+        ])->assertSessionHas('newsletter_status', 'Este correo ya está suscrito al boletín.');
+        $this->assertSame(
+            1,
+            Mail::sent(\App\Mail\NewsletterBroadcastMail::class)
+                ->filter(fn ($mail) => $mail->hasTo($subscriber->email))
+                ->count(),
+        );
 
         $this->actingAs($editor)
             ->get(route('admin.newsletter.index'))
@@ -800,7 +856,48 @@ class NewsroomTest extends TestCase
         $this->assertDatabaseMissing('newsletter_subscribers', ['email' => $subscriber->email]);
     }
 
-    public function test_newsletter_sends_welcome_broadcast_and_supports_unsubscribe(): void
+    public function test_newsletter_honeypot_rejects_automated_signups_without_sending_email(): void
+    {
+        Mail::fake();
+
+        $this->from('/')
+            ->post(route('newsletter.store'), [
+                'email' => 'bot@example.com',
+                'consent' => '1',
+                'website' => 'https://bot.example',
+            ])
+            ->assertRedirect('/')
+            ->assertSessionHasErrors('website');
+
+        $this->assertDatabaseMissing('newsletter_subscribers', ['email' => 'bot@example.com']);
+        Mail::assertNothingSent();
+    }
+
+    public function test_newsletter_signup_is_rate_limited_per_ip(): void
+    {
+        Mail::fake();
+
+        for ($attempt = 1; $attempt <= 5; $attempt++) {
+            $this->from('/')
+                ->post(route('newsletter.store'), [
+                    'email' => "lector{$attempt}@example.com",
+                    'consent' => '1',
+                ])
+                ->assertRedirect('/');
+        }
+
+        $this->from('/')
+            ->post(route('newsletter.store'), [
+                'email' => 'lector6@example.com',
+                'consent' => '1',
+            ])
+            ->assertTooManyRequests();
+
+        $this->assertDatabaseCount('newsletter_subscribers', 5);
+        Mail::assertSent(\App\Mail\NewsletterConfirmationMail::class, 5);
+    }
+
+    public function test_newsletter_confirms_sends_broadcast_and_supports_unsubscribe(): void
     {
         Mail::fake();
 
@@ -809,7 +906,22 @@ class NewsroomTest extends TestCase
             'consent' => '1',
         ])->assertRedirect();
 
-        Mail::assertSent(\App\Mail\NewsletterWelcomeMail::class, fn ($mail) => $mail->hasTo('nuevo@example.com'));
+        Mail::assertSent(\App\Mail\NewsletterConfirmationMail::class, fn ($mail) => $mail->hasTo('nuevo@example.com'));
+
+        $subscriber = NewsletterSubscriber::firstOrFail();
+        $confirmationUrl = Mail::sent(\App\Mail\NewsletterConfirmationMail::class)->first()->confirmationUrl;
+
+        $this->get($confirmationUrl)
+            ->assertOk()
+            ->assertSee('Tu suscripción quedó confirmada.');
+        $this->assertNotNull($subscriber->fresh()->confirmed_at);
+
+        NewsletterSubscriber::create([
+            'email' => 'pendiente@example.com',
+            'consented_at' => now(),
+            'subscribed_at' => now(),
+            'confirmation_sent_at' => now(),
+        ]);
 
         $editor = User::factory()->create(['role' => 'editor']);
         $article = $this->publishedArticle();
@@ -843,8 +955,8 @@ class NewsroomTest extends TestCase
             ->assertSessionHas('success');
 
         Mail::assertSent(\App\Mail\NewsletterBroadcastMail::class, fn ($mail) => $mail->hasTo('nuevo@example.com'));
+        Mail::assertNotSent(\App\Mail\NewsletterBroadcastMail::class, fn ($mail) => $mail->hasTo('pendiente@example.com'));
 
-        $subscriber = NewsletterSubscriber::firstOrFail();
         $unsubscribeUrl = URL::signedRoute('newsletter.unsubscribe', ['subscriber' => $subscriber->id]);
 
         $this->get($unsubscribeUrl)

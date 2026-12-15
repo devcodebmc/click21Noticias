@@ -21,9 +21,10 @@ class NewsletterSubscriberController extends Controller
             'q' => ['nullable', 'string', 'max:254'],
         ]);
         $search = trim($validated['q'] ?? '');
-        $subscriberCount = NewsletterSubscriber::count();
+        $subscriberCount = NewsletterSubscriber::query()->whereNotNull('confirmed_at')->count();
 
         $subscribers = NewsletterSubscriber::query()
+            ->whereNotNull('confirmed_at')
             ->when($search !== '', fn ($query) => $query->where('email', 'like', "%{$search}%"))
             ->latest('subscribed_at')
             ->paginate(15)
@@ -110,7 +111,10 @@ class NewsletterSubscriberController extends Controller
             return back()->with('success', 'Se envió la prueba del boletín a '.$fromEmail.'.');
         }
 
-        $subscribers = NewsletterSubscriber::query()->orderBy('id')->get();
+        $subscribers = NewsletterSubscriber::query()
+            ->whereNotNull('confirmed_at')
+            ->orderBy('id')
+            ->get();
 
         if ($subscribers->isEmpty()) {
             return back()

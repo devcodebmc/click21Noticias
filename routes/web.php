@@ -21,8 +21,11 @@ Route::post('/concursos/{slug}/registrar', [PublicContestController::class, 'reg
     ->name('contests.register');
 Route::get('/noticias/{slug}', [PublicNewsController::class, 'article'])->name('news.article');
 Route::post('/newsletter', [NewsletterController::class, 'store'])
-    ->middleware('throttle:5,1')
+    ->middleware('throttle:5,10,newsletter-signup')
     ->name('newsletter.store');
+Route::get('/newsletter/confirmar/{subscriber}', [NewsletterController::class, 'confirm'])
+    ->middleware('signed')
+    ->name('newsletter.confirm');
 Route::get('/newsletter/baja/{subscriber}', [NewsletterController::class, 'unsubscribe'])
     ->middleware('signed')
     ->name('newsletter.unsubscribe');
@@ -52,7 +55,9 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/organizar', [AdminController::class, 'organize'])->name('organize');
         Route::get('/newsletter', [NewsletterSubscriberController::class, 'index'])->name('newsletter.index');
         Route::get('/newsletter/articulos', [NewsletterSubscriberController::class, 'articles'])->name('newsletter.articles');
-        Route::post('/newsletter/enviar', [NewsletterSubscriberController::class, 'send'])->name('newsletter.send');
+        Route::post('/newsletter/enviar', [NewsletterSubscriberController::class, 'send'])
+            ->middleware('throttle:2,60,newsletter-broadcast')
+            ->name('newsletter.send');
         Route::delete('/newsletter/{subscriber}', [NewsletterSubscriberController::class, 'destroy'])
             ->name('newsletter.destroy');
         Route::post('/organizar', [AdminController::class, 'saveOrganization'])->name('organize.save');

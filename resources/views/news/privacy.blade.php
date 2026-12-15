@@ -23,7 +23,7 @@
 
         <section class="legal-section">
             <h2>2. Datos personales que recabamos</h2>
-            <p>Para el público lector, únicamente recabamos tu <strong>correo electrónico</strong> cuando te suscribes voluntariamente a nuestro boletín informativo desde el sitio web.</p>
+            <p>Para el boletín recabamos tu <strong>correo electrónico</strong>, la fecha de tu consentimiento y el estado de confirmación de la suscripción que solicitas desde el sitio web.</p>
             <p>En el caso de colaboradores o integrantes de la redacción con acceso al panel editorial, se resguardan nombre, correo electrónico, rol editorial y credenciales cifradas de acceso.</p>
         </section>
 

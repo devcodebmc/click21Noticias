@@ -87,7 +87,7 @@
             <div class="panel-heading">
                 <div><span class="eyebrow">SUSCRIPCIONES</span><h2>{{ $search !== '' ? $subscribers->total().' coincidencias' : $subscribers->total().' '.($subscribers->total() === 1 ? 'lector' : 'lectores') }}</h2></div>
             </div>
-            <p class="field-hint newsletter-sidebar-hint">Quita cualquier dirección cuando lo soliciten.</p>
+            <p class="field-hint newsletter-sidebar-hint">Solo las suscripciones confirmadas reciben campañas y aparecen aquí.</p>
             @include('admin.partials.search-form', [
                 'action' => route('admin.newsletter.index'),
                 'clearUrl' => route('admin.newsletter.index'),
