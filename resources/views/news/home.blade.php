@@ -54,6 +54,21 @@
                 @if($recentArticles->isEmpty())
                     <p class="empty-note">Muy pronto encontrarás aquí nuevas historias.</p>
                 @endif
+                @foreach($homeSquareBanners as $homeSquareBanner)
+                    <div class="banner-slot home-aside-banner" role="group" aria-label="Publicidad local: {{ $homeSquareBanner->title }}" data-reveal="up">
+                        <span class="banner-label">PUBLICIDAD LOCAL</span>
+                        @if($homeSquareBanner->target_url)
+                            <a class="banner-slot-media home-aside-banner-media" href="{{ $homeSquareBanner->target_url }}" target="_blank" rel="noopener noreferrer sponsored">
+                                <img src="{{ $homeSquareBanner->image_url }}" alt="{{ $homeSquareBanner->title }}" loading="lazy">
+                            </a>
+                        @else
+                            <div class="banner-slot-media home-aside-banner-media">
+                                <img src="{{ $homeSquareBanner->image_url }}" alt="{{ $homeSquareBanner->title }}" loading="lazy">
+                            </div>
+                        @endif
+                        <strong class="banner-slot-title">{{ $homeSquareBanner->title }}</strong>
+                    </div>
+                @endforeach
             </aside>
         </section>
     @else

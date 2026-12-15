@@ -7,7 +7,7 @@
         <div>
             <span class="eyebrow">PATROCINIOS LOCALES</span>
             <h1>Banners publicitarios</h1>
-            <p>Administra anuncios vigentes, activa o pausa su visibilidad y ubícalos directamente sobre el esquema del grid.</p>
+            <p>Administra anuncios vigentes, activa o pausa su visibilidad y elige dónde aparecen en la portada.</p>
         </div>
         <a class="button button-red" href="{{ route('admin.banners.create') }}">@include('components.icon', ['name' => 'plus', 'size' => 15]) Nuevo banner</a>
     </div>
@@ -34,12 +34,20 @@
                             <strong class="admin-record-title">{{ $banner->title }}</strong>
                             <small>{{ $banner->target_url ?: 'Sin enlace de destino' }}</small>
                             <span class="admin-record-badges">
-                                <span class="type-pill {{ $banner->placement === 'full_width' ? 'is-reportaje' : '' }}">{{ $banner->placement === 'full_width' ? 'Ancho completo' : 'Grid de sección' }}</span>
+                                <span class="type-pill {{ $banner->placement === 'full_width' ? 'is-reportaje' : ($banner->placement === 'home_square' ? 'is-banner-placement' : '') }}">{{ match ($banner->placement) {
+                                    'full_width' => 'Ancho completo',
+                                    'home_square' => 'Lateral de portada',
+                                    default => 'Grid de sección',
+                                } }}</span>
                             </span>
                         </div>
                     </div>
                     <dl class="admin-record-details">
-                        <div><dt>Sección</dt><dd>{{ $banner->placement === 'full_width' ? 'Debajo de Más noticias' : ($banner->section?->name ?? 'Sin sección') }}</dd></div>
+                        <div><dt>Ubicación</dt><dd>{{ match ($banner->placement) {
+                            'full_width' => 'Debajo de Más noticias',
+                            'home_square' => 'Junto a noticia principal',
+                            default => $banner->section?->name ?? 'Sin sección',
+                        } }}</dd></div>
                         <div>
                             <dt>Vigencia</dt>
                             <dd>
@@ -80,7 +88,7 @@
             @empty
                 <div class="empty-admin">
                     <h2>{{ $search !== '' ? 'No encontramos banners con esa búsqueda.' : 'Aún no hay banners registrados.' }}</h2>
-                    <p>{{ $search !== '' ? 'Prueba con otro título, sección o URL.' : 'Crea el primer anuncio local para mostrarlo en las secciones o a ancho completo.' }}</p>
+                    <p>{{ $search !== '' ? 'Prueba con otro título, sección o URL.' : 'Crea el primer anuncio local para mostrarlo en la portada, en una sección o a ancho completo.' }}</p>
                     @if($search !== '')
                         <a class="button button-outline" href="{{ route('admin.banners.index') }}">Limpiar búsqueda</a>
                     @else

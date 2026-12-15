@@ -67,6 +67,13 @@ class PublicNewsController extends Controller
             ->orderBy('id')
             ->get();
 
+        $homeSquareBanners = SectionBanner::query()
+            ->where('placement', 'home_square')
+            ->visible()
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get();
+
         return view('news.home', compact(
             'featured',
             'sections',
@@ -75,6 +82,7 @@ class PublicNewsController extends Controller
             'categories',
             'reportajes',
             'fullWidthBanners',
+            'homeSquareBanners',
         ));
     }
 

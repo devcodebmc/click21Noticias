@@ -61,35 +61,26 @@
                     <h2 id="contest-archive-title">Resultados</h2>
                     <p>Explora dinámicas anteriores y consulta a sus ganadores.</p>
                 </div>
-                <ol class="contest-archive-list">
+                <div class="contest-history-controls">
+                    @if($finishedContests->count() > 1)
+                        <span class="contest-history-count" data-contest-history-count hidden>1 / {{ $finishedContests->count() }}</span>
+                        <button class="contest-history-toggle" type="button" data-contest-history-toggle aria-pressed="true" hidden>
+                            Pausar recorrido
+                        </button>
+                    @endif
+                    <a class="contest-history-full-link" href="{{ route('contests.history') }}">
+                        Ver historial completo @include('components.icon', ['name' => 'arrow-right', 'size' => 14])
+                    </a>
+                </div>
+                <div class="contest-archive-viewport" data-contest-history-carousel>
+                    <ol class="contest-archive-list" data-contest-history-list>
                     @forelse($finishedContests as $contest)
-                        <li>
-                            <a class="contest-archive-link" href="{{ route('contests.show', $contest->slug) }}">
-                                <span class="contest-archive-meta">
-                                    <span class="contest-archive-status">{{ $contest->statusLabel() }}</span>
-                                    @if($contest->closed_at ?? $contest->ends_at)
-                                        <time>{{ ($contest->closed_at ?? $contest->ends_at)->translatedFormat('d M Y') }}</time>
-                                    @endif
-                                </span>
-                                <strong>{{ $contest->title }}</strong>
-                                <span>{{ $contest->sponsor_name }} · {{ $contest->prize }}</span>
-                                @if($contest->is_closed && $contest->winner)
-                                    <span class="contest-archive-winner">
-                                        <span class="contest-archive-winner-label">Ganador</span>
-                                        <span class="contest-archive-winner-name">{{ $contest->winner->participant_name }}</span>
-                                        <span class="contest-archive-winner-icon" aria-hidden="true">@include('components.icon', ['name' => 'star', 'size' => 12])</span>
-                                    </span>
-                                    <span class="contest-archive-winner-social">{{ $contest->winner->socialNetworkLabel() }}: {{ $contest->winner->facebook_handle ?: 'No registrado' }}</span>
-                                @endif
-                            </a>
-                        </li>
+                        @include('news.contests.partials.archive-item', ['contest' => $contest])
                     @empty
                         <li class="contest-archive-empty">Aún no hay dinámicas finalizadas.</li>
                     @endforelse
-                </ol>
-                @if($finishedContests->hasPages())
-                    <div class="contest-archive-pagination">{{ $finishedContests->links() }}</div>
-                @endif
+                    </ol>
+                </div>
             </aside>
         </div>
     </section>

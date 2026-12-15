@@ -50,6 +50,66 @@ class NewsroomTest extends TestCase
             ->assertDontSee('<script>', false);
     }
 
+    public function test_homepage_displays_active_lateral_banner_and_its_caption(): void
+    {
+        $featured = $this->publishedArticle();
+        $featured->update(['is_featured' => true]);
+        SectionBanner::create([
+            'title' => 'Campaña lateral',
+            'image_path' => 'banners/cuadrado.webp',
+            'placement' => 'home_square',
+            'target_url' => 'https://comercio.example.test',
+            'is_active' => true,
+        ]);
+        SectionBanner::create([
+            'title' => 'Campaña oculta',
+            'image_path' => 'banners/oculta.webp',
+            'placement' => 'home_square',
+            'is_active' => false,
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('PUBLICIDAD LOCAL')
+            ->assertSee('Campaña lateral')
+            ->assertSee('rel="noopener noreferrer sponsored"', false)
+            ->assertSee('class="banner-slot-media home-aside-banner-media"', false)
+            ->assertSee('class="banner-slot-title">Campaña lateral</strong>', false)
+            ->assertDontSee('Campaña oculta');
+    }
+
+    public function test_admin_can_save_a_lateral_homepage_banner_with_its_caption(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $banner = SectionBanner::create([
+            'title' => 'Anuncio anterior',
+            'image_path' => 'banners/anterior.webp',
+            'placement' => 'full_width',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->put(route('admin.banners.update', $banner), [
+                'title' => 'Anuncio lateral',
+                'placement' => 'home_square',
+                'homepage_section_id' => '',
+                'is_active' => '1',
+                'no_expiration' => '1',
+            ])
+            ->assertRedirect(route('admin.banners.index'));
+
+        $this->assertDatabaseHas('section_banners', [
+            'id' => $banner->id,
+            'title' => 'Anuncio lateral',
+            'placement' => 'home_square',
+            'homepage_section_id' => null,
+        ]);
+
+        $this->get(route('admin.banners.index'))
+            ->assertOk()
+            ->assertSee('class="type-pill is-banner-placement"', false);
+    }
+
     public function test_public_contests_keep_finished_results_accessible_and_show_winner_first(): void
     {
         $openContest = Contest::create([
@@ -96,6 +156,8 @@ class NewsroomTest extends TestCase
             ->assertSee('Instagram: ganadora.prueba')
             ->assertDontSee($preliminaryWinner->participant_name)
             ->assertSee('contest-archive-winner-icon', false)
+            ->assertSee('data-contest-history-carousel', false)
+            ->assertSee('Ver historial completo')
             ->assertSee('Disponibles ahora')
             ->assertSee('Resultados')
             ->assertDontSee('Concursos activos');
@@ -166,6 +228,42 @@ class NewsroomTest extends TestCase
         $this->assertLessThan($openAsidePosition, $sharePosition);
         $this->assertGreaterThan($asidePosition, $winnerPosition);
         $this->assertGreaterThan($closedPosition, $winnerPosition);
+    }
+
+    public function test_contest_history_rotates_one_item_at_a_time_and_has_a_separate_paginated_page(): void
+    {
+        for ($number = 1; $number <= 13; $number++) {
+            $closedAt = now()->subDays($number);
+            Contest::create([
+                'title' => 'Historial de prueba '.$number,
+                'slug' => 'historial-prueba-'.$number,
+                'sponsor_name' => 'Comercio local',
+                'prize' => 'Premio de prueba',
+                'is_active' => false,
+                'is_closed' => true,
+                'ends_at' => $closedAt,
+                'closed_at' => $closedAt,
+            ]);
+        }
+
+        $this->get(route('contests.index'))
+            ->assertOk()
+            ->assertSee('data-contest-history-carousel', false)
+            ->assertSee('data-contest-history-item', false)
+            ->assertSee('data-contest-history-toggle', false)
+            ->assertSee('Ver historial completo');
+
+        $this->get(route('contests.history'))
+            ->assertOk()
+            ->assertSee('Historial de concursos')
+            ->assertSee('Historial de prueba 1')
+            ->assertSee('Historial de prueba 12')
+            ->assertDontSee('Historial de prueba 13');
+
+        $this->get(route('contests.history', ['page' => 2]))
+            ->assertOk()
+            ->assertSee('Historial de prueba 13')
+            ->assertDontSee('Historial de prueba 1</strong>', false);
     }
 
     public function test_contest_registration_is_separate_from_newsletter_and_ticket_can_be_downloaded(): void

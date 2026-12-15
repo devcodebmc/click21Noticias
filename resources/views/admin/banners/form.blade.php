@@ -37,7 +37,7 @@
                         </select>
                         @error('placement')<span class="field-error">{{ $message }}</span>@enderror
                     </div>
-                    <div data-banner-section-wrap @if($currentPlacement === 'full_width') hidden @endif>
+                    <div data-banner-section-wrap @if($currentPlacement !== 'section_grid') hidden @endif>
                         <label for="homepage_section_id">Sección del grid <span class="required-mark">*</span></label>
                         <select id="homepage_section_id" name="homepage_section_id">
                             <option value="">Elige una sección…</option>
@@ -64,7 +64,7 @@
                     <input id="image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" data-image-preview-input {{ $banner->exists ? '' : 'required' }}>
                     <span class="image-dropzone-hint">Pega una imagen con <strong>Ctrl+V</strong>, arrástrala aquí o selecciónala desde tu equipo.</span>
                 </div>
-                <span class="field-hint">JPG, PNG o WebP · máximo 5 MB. Para ancho completo se recomienda formato panorámico (ej. 1400×320).</span>
+                <span class="field-hint">JPG, PNG o WebP · máximo 5 MB. Para la ubicación lateral usa proporción 3:2; para ancho completo, formato panorámico (ej. 1400×320).</span>
                 @error('image')<span class="field-error">{{ $message }}</span>@enderror
             </section>
         </div>

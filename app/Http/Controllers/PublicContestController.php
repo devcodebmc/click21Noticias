@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Contest;
 use App\Models\ContestEntry;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +26,24 @@ class PublicContestController extends Controller
             ->latest('created_at')
             ->paginate(6);
 
-        $finishedContests = Contest::query()
+        $finishedContests = $this->finishedContestsQuery()
+            ->limit(8)
+            ->get();
+
+        return view('news.contests.index', compact('contests', 'finishedContests'));
+    }
+
+    public function history(): View
+    {
+        $finishedContests = $this->finishedContestsQuery()
+            ->paginate(12);
+
+        return view('news.contests.history', compact('finishedContests'));
+    }
+
+    private function finishedContestsQuery(): Builder
+    {
+        return Contest::query()
             ->where(function ($query): void {
                 $query->where('is_closed', true)
                     ->orWhere(function ($query): void {
@@ -41,10 +59,7 @@ class PublicContestController extends Controller
             ->with('winner')
             ->orderByDesc('closed_at')
             ->orderByDesc('ends_at')
-            ->orderByDesc('created_at')
-            ->paginate(5, ['*'], 'archive_page');
-
-        return view('news.contests.index', compact('contests', 'finishedContests'));
+            ->orderByDesc('created_at');
     }
 
     public function show(string $slug): View

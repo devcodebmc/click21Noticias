@@ -126,9 +126,9 @@ class BannerController extends Controller
             'image.required' => 'Sube una imagen para el banner.',
         ]);
 
-        $sectionId = $validated['placement'] === 'full_width'
-            ? null
-            : (int) $validated['homepage_section_id'];
+        $sectionId = $validated['placement'] === 'section_grid'
+            ? (int) $validated['homepage_section_id']
+            : null;
 
         if ($sectionId) {
             $section = HomepageSection::findOrFail($sectionId);

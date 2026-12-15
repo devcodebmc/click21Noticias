@@ -18,6 +18,125 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    const contestHistoryCarousel = document.querySelector('[data-contest-history-carousel]');
+    const contestHistoryToggle = document.querySelector('[data-contest-history-toggle]');
+    const contestHistoryCount = document.querySelector('[data-contest-history-count]');
+
+    if (contestHistoryCarousel) {
+        const historyItems = [...contestHistoryCarousel.querySelectorAll('[data-contest-history-item]')];
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let activeHistoryIndex = 0;
+        let autoScrollEnabled = historyItems.length > 1 && !reducedMotion;
+        let pausedByHover = false;
+        let historyTimer = null;
+
+        const initializeHistory = () => {
+            historyItems.forEach((item, index) => {
+                const isCurrent = index === activeHistoryIndex;
+                item.hidden = !isCurrent;
+                item.inert = !isCurrent;
+                item.setAttribute('aria-hidden', String(!isCurrent));
+                item.classList.toggle('is-current', isCurrent);
+            });
+            if (historyItems.length) contestHistoryCarousel.classList.add('is-carousel-ready');
+            if (contestHistoryCount) {
+                contestHistoryCount.textContent = `${activeHistoryIndex + 1} / ${historyItems.length}`;
+            }
+        };
+
+        const setHistoryItem = (nextIndex) => {
+            if (nextIndex === activeHistoryIndex) return;
+
+            const previousItem = historyItems[activeHistoryIndex];
+            const nextItem = historyItems[nextIndex];
+            nextItem.hidden = false;
+            nextItem.inert = false;
+            nextItem.setAttribute('aria-hidden', 'false');
+            nextItem.classList.remove('is-leaving');
+
+            if (previousItem) {
+                previousItem.classList.remove('is-current');
+                previousItem.setAttribute('aria-hidden', 'true');
+                previousItem.inert = true;
+            }
+
+            if (reducedMotion) {
+                if (previousItem) previousItem.hidden = true;
+                nextItem.classList.add('is-current');
+            } else {
+                void nextItem.offsetWidth;
+                nextItem.classList.add('is-current');
+
+                if (previousItem) {
+                    previousItem.classList.add('is-leaving');
+                    window.setTimeout(() => {
+                        previousItem.hidden = true;
+                        previousItem.classList.remove('is-leaving');
+                    }, 560);
+                }
+            }
+
+            activeHistoryIndex = nextIndex;
+            if (contestHistoryCount) {
+                contestHistoryCount.textContent = `${activeHistoryIndex + 1} / ${historyItems.length}`;
+            }
+        };
+
+        const updateHistoryControl = () => {
+            if (!contestHistoryToggle) return;
+            contestHistoryToggle.textContent = autoScrollEnabled ? 'Pausar recorrido' : 'Reanudar recorrido';
+            contestHistoryToggle.setAttribute('aria-pressed', String(autoScrollEnabled));
+            contestHistoryToggle.setAttribute(
+                'aria-label',
+                autoScrollEnabled ? 'Pausar recorrido automático' : 'Reanudar recorrido automático',
+            );
+        };
+
+        const stopHistoryTimer = () => {
+            if (!historyTimer) return;
+            window.clearInterval(historyTimer);
+            historyTimer = null;
+        };
+
+        const startHistoryTimer = () => {
+            stopHistoryTimer();
+            if (!autoScrollEnabled || historyItems.length < 2) return;
+
+            historyTimer = window.setInterval(() => {
+                if (pausedByHover || document.visibilityState !== 'visible') return;
+                setHistoryItem((activeHistoryIndex + 1) % historyItems.length);
+            }, 4500);
+        };
+
+        initializeHistory();
+
+        if (contestHistoryToggle) {
+            contestHistoryToggle.hidden = historyItems.length < 2;
+            if (contestHistoryCount) contestHistoryCount.hidden = historyItems.length < 2;
+            updateHistoryControl();
+            contestHistoryToggle.addEventListener('click', () => {
+                autoScrollEnabled = !autoScrollEnabled;
+                updateHistoryControl();
+                startHistoryTimer();
+            });
+        }
+
+        contestHistoryCarousel.addEventListener('mouseenter', () => { pausedByHover = true; });
+        contestHistoryCarousel.addEventListener('mouseleave', () => { pausedByHover = false; });
+        contestHistoryCarousel.addEventListener('pointerdown', () => {
+            autoScrollEnabled = false;
+            updateHistoryControl();
+            stopHistoryTimer();
+        });
+        contestHistoryCarousel.addEventListener('focusin', () => {
+            autoScrollEnabled = false;
+            updateHistoryControl();
+            stopHistoryTimer();
+        });
+
+        startHistoryTimer();
+    }
+
     document.querySelectorAll('[data-ticket-download]').forEach((button) => {
         button.addEventListener('click', () => {
             const canvas = document.createElement('canvas');
@@ -1326,7 +1445,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const sectionWrap = document.querySelector('[data-banner-section-wrap]');
     if (placementSelect && sectionWrap) {
         const syncSectionWrap = () => {
-            sectionWrap.hidden = placementSelect.value === 'full_width';
+            sectionWrap.hidden = placementSelect.value !== 'section_grid';
         };
         syncSectionWrap();
         placementSelect.addEventListener('change', syncSectionWrap);

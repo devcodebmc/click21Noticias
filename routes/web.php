@@ -15,6 +15,7 @@ Route::get('/', [PublicNewsController::class, 'home'])->name('home');
 Route::get('/buscar', [PublicNewsController::class, 'search'])->name('news.search');
 Route::get('/reportajes', [PublicNewsController::class, 'reportajes'])->name('news.reportajes');
 Route::get('/concursos', [PublicContestController::class, 'index'])->name('contests.index');
+Route::get('/concursos/historial', [PublicContestController::class, 'history'])->name('contests.history');
 Route::get('/concursos/{slug}', [PublicContestController::class, 'show'])->name('contests.show');
 Route::post('/concursos/{slug}/registrar', [PublicContestController::class, 'register'])
     ->middleware('throttle:10,1')

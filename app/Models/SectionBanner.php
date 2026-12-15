@@ -12,6 +12,7 @@ class SectionBanner extends Model
     public const PLACEMENTS = [
         'section_grid' => 'Dentro del grid de una sección',
         'full_width' => 'Banner de ancho completo (después de Más noticias)',
+        'home_square' => 'Banner lateral en portada (junto a noticia principal)',
     ];
 
     protected $fillable = [
