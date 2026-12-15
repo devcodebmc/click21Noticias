@@ -16,7 +16,6 @@ class PublicContestController extends Controller
     {
         $contests = Contest::query()
             ->visible()
-            ->whereNull('winner_entry_id')
             ->where(function ($query): void {
                 $query->whereNull('ends_at')
                     ->orWhere('ends_at', '>', now());
@@ -29,7 +28,6 @@ class PublicContestController extends Controller
         $finishedContests = Contest::query()
             ->where(function ($query): void {
                 $query->where('is_closed', true)
-                    ->orWhereNotNull('winner_entry_id')
                     ->orWhere(function ($query): void {
                         $query->whereNotNull('ends_at')
                             ->where('ends_at', '<=', now());
@@ -65,19 +63,21 @@ class PublicContestController extends Controller
         $validated = $request->validate([
             'participant_name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email:rfc', 'max:254'],
-            'phone' => ['nullable', 'string', 'max:30'],
-            'facebook_handle' => ['nullable', 'string', 'max:120'],
+            'social_handle' => ['required', 'string', 'max:120'],
             'terms' => ['accepted'],
         ], [
             'participant_name.required' => 'Escribe tu nombre completo.',
             'email.required' => 'Escribe tu correo electrónico.',
             'email.email' => 'Escribe un correo electrónico válido.',
+            'social_handle.required' => 'Escribe el usuario o enlace de tu perfil de Facebook o Instagram.',
             'terms.accepted' => 'Acepta las bases de participación para continuar.',
         ]);
 
         $email = mb_strtolower(trim($validated['email']));
+        $socialHandle = trim($validated['social_handle']);
+        $socialNetwork = $this->socialNetworkFromHandle($socialHandle);
 
-        $result = DB::transaction(function () use ($slug, $validated, $email): array {
+        $result = DB::transaction(function () use ($slug, $validated, $email, $socialHandle, $socialNetwork): array {
             $contest = Contest::query()
                 ->where('slug', $slug)
                 ->lockForUpdate()
@@ -92,6 +92,12 @@ class PublicContestController extends Controller
                 return [
                     'already' => true,
                     'ticket' => $existing->ticket_code,
+                    'participant_name' => $existing->participant_name,
+                    'social_handle' => $existing->facebook_handle,
+                    'social_network' => $existing->social_network,
+                    'social_network_label' => $existing->socialNetworkLabel(),
+                    'contest_title' => $contest->title,
+                    'prize' => $contest->prize,
                 ];
             }
 
@@ -103,14 +109,20 @@ class PublicContestController extends Controller
                 'contest_id' => $contest->id,
                 'participant_name' => trim($validated['participant_name']),
                 'email' => $email,
-                'phone' => $validated['phone'] ? trim($validated['phone']) : null,
-                'facebook_handle' => $validated['facebook_handle'] ? trim($validated['facebook_handle']) : null,
+                'facebook_handle' => $socialHandle,
+                'social_network' => $socialNetwork,
                 'ticket_code' => $ticketCode,
             ]);
 
             return [
                 'already' => false,
                 'ticket' => $ticketCode,
+                'participant_name' => trim($validated['participant_name']),
+                'social_handle' => $socialHandle,
+                'social_network' => $socialNetwork,
+                'social_network_label' => $socialNetwork === 'instagram' ? 'Instagram' : ($socialNetwork === 'facebook' ? 'Facebook' : 'Perfil social'),
+                'contest_title' => $contest->title,
+                'prize' => $contest->prize,
             ];
         });
 
@@ -121,6 +133,29 @@ class PublicContestController extends Controller
         return back()->with('contest_ticket', [
             'code' => $result['ticket'],
             'already' => $result['already'],
+            'participant_name' => $result['participant_name'],
+            'social_handle' => $result['social_handle'],
+            'social_network' => $result['social_network'],
+            'social_network_label' => $result['social_network_label'],
+            'contest_title' => $result['contest_title'],
+            'prize' => $result['prize'],
         ]);
+    }
+
+    private function socialNetworkFromHandle(string $handle): string
+    {
+        $url = preg_match('/^https?:\/\//i', $handle) ? $handle : 'https://'.ltrim($handle, '/');
+        $host = parse_url($url, PHP_URL_HOST);
+        $host = is_string($host) ? strtolower(preg_replace('/^www\./', '', $host) ?? '') : '';
+
+        if (in_array($host, ['instagram.com', 'm.instagram.com'], true)) {
+            return 'instagram';
+        }
+
+        if (in_array($host, ['facebook.com', 'm.facebook.com', 'fb.com'], true)) {
+            return 'facebook';
+        }
+
+        return 'social';
     }
 }

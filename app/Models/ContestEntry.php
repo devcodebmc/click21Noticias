@@ -13,8 +13,18 @@ class ContestEntry extends Model
         'email',
         'phone',
         'facebook_handle',
+        'social_network',
         'ticket_code',
     ];
+
+    public function socialNetworkLabel(): string
+    {
+        return match ($this->social_network) {
+            'instagram' => 'Instagram',
+            'facebook' => 'Facebook',
+            default => 'Perfil social',
+        };
+    }
 
     public function contest(): BelongsTo
     {

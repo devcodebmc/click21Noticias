@@ -3,15 +3,18 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\ContestWinnerMail;
 use App\Models\Contest;
 use App\Models\ContestEntry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class ContestController extends Controller
 {
@@ -192,29 +195,52 @@ class ContestController extends Controller
                 'email' => $entry->email,
                 'phone' => $entry->phone,
                 'facebook_handle' => $entry->facebook_handle,
+                'social_network' => $entry->social_network,
+                'social_network_label' => $entry->socialNetworkLabel(),
             ],
         ]);
     }
 
     public function closeContest(Contest $contest): RedirectResponse
     {
-        if ($contest->is_closed) {
-            return back()->with('success', 'Este concurso ya estaba cerrado.');
-        }
-
-        if (! $contest->winner_entry_id) {
+        if (! $contest->is_closed && ! $contest->winner_entry_id) {
             return back()->withErrors([
                 'contest' => 'Primero debes realizar el sorteo y obtener un ganador antes de cerrar el concurso.',
             ]);
         }
 
-        $contest->update([
-            'is_closed' => true,
-            'is_active' => false,
-            'closed_at' => now(),
-        ]);
+        if (! $contest->is_closed) {
+            $contest->update([
+                'is_closed' => true,
+                'is_active' => false,
+                'closed_at' => now(),
+            ]);
+        }
 
-        return back()->with('success', 'Concurso cerrado definitivamente. Ya no podrá editarse ni reiniciarse.');
+        $contest->refresh();
+        $contest->load('winner');
+
+        if (! $contest->winner) {
+            return back()->withErrors(['contest' => 'No se encontró el ganador para enviar la notificación.']);
+        }
+
+        if ($contest->winner_notified_at) {
+            return back()->with('success', 'El concurso ya estaba cerrado y el ganador ya fue notificado.');
+        }
+
+        try {
+            Mail::to($contest->winner->email)->send(new ContestWinnerMail($contest, $contest->winner));
+        } catch (TransportExceptionInterface $exception) {
+            report($exception);
+
+            return back()->withErrors([
+                'contest' => 'El concurso quedó cerrado, pero no se pudo enviar el aviso al ganador. Puedes reintentarlo desde la ruleta.',
+            ]);
+        }
+
+        $contest->update(['winner_notified_at' => now()]);
+
+        return back()->with('success', 'Concurso cerrado y ganador notificado por correo.');
     }
 
     public function resetWinner(Contest $contest): RedirectResponse

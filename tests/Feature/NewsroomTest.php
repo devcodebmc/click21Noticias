@@ -10,6 +10,7 @@ use App\Models\HomepageSection;
 use App\Models\NewsletterSubscriber;
 use App\Models\SectionBanner;
 use App\Models\User;
+use Database\Seeders\LocalContestSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Config;
@@ -59,6 +60,14 @@ class NewsroomTest extends TestCase
             'is_active' => true,
             'ends_at' => now()->addDays(3),
         ]);
+        $preliminaryWinner = ContestEntry::create([
+            'contest_id' => $openContest->id,
+            'participant_name' => 'Ganador todavía privado',
+            'email' => 'preliminar@example.test',
+            'facebook_handle' => 'perfil.preliminar',
+            'ticket_code' => 'C21-PRELI',
+        ]);
+        $openContest->update(['winner_entry_id' => $preliminaryWinner->id]);
         $finishedContest = Contest::create([
             'title' => 'Concurso finalizado',
             'slug' => 'concurso-finalizado',
@@ -73,6 +82,8 @@ class NewsroomTest extends TestCase
             'contest_id' => $finishedContest->id,
             'participant_name' => 'Ganadora de prueba',
             'email' => 'ganadora@example.test',
+            'facebook_handle' => 'ganadora.prueba',
+            'social_network' => 'instagram',
             'ticket_code' => 'C21-GANA1',
         ]);
         $finishedContest->update(['winner_entry_id' => $winner->id]);
@@ -82,6 +93,8 @@ class NewsroomTest extends TestCase
             ->assertSee($openContest->title)
             ->assertSee($finishedContest->title)
             ->assertSee($winner->participant_name)
+            ->assertSee('Instagram: ganadora.prueba')
+            ->assertDontSee($preliminaryWinner->participant_name)
             ->assertSee('contest-archive-winner-icon', false)
             ->assertSee('Disponibles ahora')
             ->assertSee('Resultados')
@@ -95,17 +108,44 @@ class NewsroomTest extends TestCase
             ->assertSee('data-share-button', false)
             ->assertSee('data-copy-link-button', false)
             ->assertSee('contest-share-section', false)
-            ->assertSee('aria-label="Copiar enlace"', false);
+            ->assertSee('aria-label="Copiar enlace"', false)
+            ->assertSee('No necesitas suscribirte al boletín.')
+            ->assertDontSee('name="phone"', false)
+            ->assertDontSee('contest-winner-feature', false)
+            ->assertDontSee($preliminaryWinner->participant_name);
+
+        $this->from(route('contests.show', $openContest->slug))
+            ->post(route('contests.register', $openContest->slug), [
+                'participant_name' => 'Participante después del sorteo',
+                'email' => 'despues-del-sorteo@example.test',
+                'social_handle' => '@participante.despues',
+                'terms' => '1',
+            ])
+            ->assertRedirect(route('contests.show', $openContest->slug));
+        $this->assertDatabaseHas('contest_entries', ['email' => 'despues-del-sorteo@example.test']);
 
         $closedResponse = $this->get(route('contests.show', $finishedContest->slug))
             ->assertOk()
             ->assertSee('contest-winner-feature', false)
             ->assertSee($winner->participant_name)
+            ->assertSee('Instagram: <strong>ganadora.prueba</strong>', false)
+            ->assertSee('ganadora.prueba')
             ->assertSee('contest-closed-box', false)
             ->assertDontSee('contest-share-section', false)
             ->assertDontSee('Compartir en Facebook')
             ->assertDontSee('data-share-button', false)
             ->assertDontSee('data-copy-link-button', false);
+
+        $this->from(route('contests.show', $finishedContest->slug))
+            ->post(route('contests.register', $finishedContest->slug), [
+                'participant_name' => 'Participante tardío',
+                'email' => 'tarde@example.test',
+                'social_handle' => '@participante.tardio',
+                'terms' => '1',
+            ])
+            ->assertRedirect(route('contests.show', $finishedContest->slug))
+            ->assertSessionHasErrors('contest');
+        $this->assertDatabaseMissing('contest_entries', ['email' => 'tarde@example.test']);
 
         $openHtml = $openResponse->getContent();
         $copyPosition = strpos($openHtml, 'data-copy-link-button');
@@ -126,6 +166,134 @@ class NewsroomTest extends TestCase
         $this->assertLessThan($openAsidePosition, $sharePosition);
         $this->assertGreaterThan($asidePosition, $winnerPosition);
         $this->assertGreaterThan($closedPosition, $winnerPosition);
+    }
+
+    public function test_contest_registration_is_separate_from_newsletter_and_ticket_can_be_downloaded(): void
+    {
+        $contest = Contest::create([
+            'title' => 'Concurso para guardar',
+            'slug' => 'concurso-para-guardar',
+            'sponsor_name' => 'Comercio local',
+            'prize' => 'Una experiencia para dos',
+            'is_active' => true,
+        ]);
+
+        $this->from(route('contests.show', $contest->slug))
+            ->post(route('contests.register', $contest->slug), [
+                'participant_name' => 'Participante Click',
+                'email' => 'participante@example.test',
+                'social_handle' => 'https://www.instagram.com/participante.click',
+                'terms' => '1',
+            ])
+            ->assertRedirect(route('contests.show', $contest->slug));
+
+        $entry = ContestEntry::where('email', 'participante@example.test')->firstOrFail();
+        $this->assertNull($entry->phone);
+        $this->assertSame('https://www.instagram.com/participante.click', $entry->facebook_handle);
+        $this->assertSame('instagram', $entry->social_network);
+        $this->assertDatabaseMissing('newsletter_subscribers', ['email' => $entry->email]);
+
+        $this->get(route('contests.show', $contest->slug))
+            ->assertOk()
+            ->assertSee('C21-', false)
+            ->assertSee('data-ticket-download', false)
+            ->assertDontSee('name="social_network"', false)
+            ->assertSee('data-ticket-social-label="Instagram"', false)
+            ->assertSee('data-ticket-handle="https://www.instagram.com/participante.click"', false)
+            ->assertSee('Instagram: <strong>https://www.instagram.com/participante.click</strong>', false)
+            ->assertSee('class="button button-outline contest-ticket-download"', false)
+            ->assertSee('Descargar')
+            ->assertSee('También puedes tomar una captura para guardarlo.')
+            ->assertSee('Usaremos este correo para avisarte si resultas ganador.');
+
+        $this->from(route('contests.show', $contest->slug))
+            ->post(route('contests.register', $contest->slug), [
+                'participant_name' => 'Sin perfil social',
+                'email' => 'sin-perfil-social@example.test',
+                'terms' => '1',
+            ])
+            ->assertRedirect(route('contests.show', $contest->slug))
+            ->assertSessionHasErrors('social_handle');
+
+        $this->assertDatabaseMissing('contest_entries', ['email' => 'sin-perfil-social@example.test']);
+    }
+
+    public function test_contest_winner_is_not_notified_until_closed_and_is_notified_only_once(): void
+    {
+        Mail::fake();
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $contest = Contest::create([
+            'title' => 'Concurso con notificación',
+            'slug' => 'concurso-con-notificacion',
+            'sponsor_name' => 'Comercio local',
+            'prize' => 'Un premio especial',
+            'is_active' => true,
+        ]);
+        $winner = ContestEntry::create([
+            'contest_id' => $contest->id,
+            'participant_name' => 'Ganador por correo',
+            'email' => 'ganador@example.test',
+            'facebook_handle' => 'ganador.correo',
+            'social_network' => 'instagram',
+            'ticket_code' => 'C21-CORREO',
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.contests.winner', $contest), ['winner_entry_id' => $winner->id])
+            ->assertOk();
+        Mail::assertNotSent(\App\Mail\ContestWinnerMail::class);
+
+        $this->post(route('admin.contests.close', $contest))
+            ->assertRedirect()
+            ->assertSessionHas('success', 'Concurso cerrado y ganador notificado por correo.');
+
+        $contest->refresh();
+        $this->assertTrue($contest->is_closed);
+        $this->assertNotNull($contest->winner_notified_at);
+        Mail::assertSent(\App\Mail\ContestWinnerMail::class, 1);
+        $winnerMail = Mail::sent(\App\Mail\ContestWinnerMail::class)->first();
+        $this->assertTrue($winnerMail->hasTo('ganador@example.test'));
+        $this->assertStringContainsString('Un premio especial', $winnerMail->render());
+        $this->assertStringContainsString('ganador.correo', $winnerMail->render());
+        $this->assertStringContainsString('Instagram', $winnerMail->render());
+
+        $this->post(route('admin.contests.close', $contest))
+            ->assertRedirect()
+            ->assertSessionHas('success', 'El concurso ya estaba cerrado y el ganador ya fue notificado.');
+        Mail::assertSent(\App\Mail\ContestWinnerMail::class, 1);
+    }
+
+    public function test_local_contest_seeder_creates_active_contests_with_images_and_idempotent_entries(): void
+    {
+        $expectedEntries = [
+            'concurso-desayuno-cafe-lumbre' => 10,
+            'concurso-lecturas-libreria-la-pluma' => 20,
+            'concurso-noche-taqueria-el-anden' => 30,
+            'concurso-estudio-norte' => 40,
+            'concurso-noche-acustica-foro-bruma' => 50,
+        ];
+        $seeder = app(LocalContestSeeder::class);
+
+        $seeder->run();
+
+        foreach ($expectedEntries as $slug => $entryCount) {
+            $contest = Contest::where('slug', $slug)->firstOrFail();
+
+            $this->assertTrue($contest->is_active);
+            $this->assertNotEmpty($contest->image_path);
+            $this->assertSame($entryCount, $contest->entries()->count());
+            $this->assertSame(
+                $entryCount,
+                $contest->entries()->where('email', 'like', '%@example.test')->count(),
+            );
+        }
+
+        $this->assertSame(150, ContestEntry::whereHas('contest', fn ($query) => $query->whereIn('slug', array_keys($expectedEntries)))->count());
+
+        $seeder->run();
+
+        $this->assertSame(150, ContestEntry::whereHas('contest', fn ($query) => $query->whereIn('slug', array_keys($expectedEntries)))->count());
     }
 
     public function test_homepage_does_not_repeat_the_featured_article_in_a_section(): void

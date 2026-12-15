@@ -25,6 +25,7 @@ class Contest extends Model
         'winner_entry_id',
         'drawn_at',
         'closed_at',
+        'winner_notified_at',
     ];
 
     protected function casts(): array
@@ -37,6 +38,7 @@ class Contest extends Model
             'is_closed' => 'boolean',
             'drawn_at' => 'datetime',
             'closed_at' => 'datetime',
+            'winner_notified_at' => 'datetime',
         ];
     }
 
@@ -97,17 +99,13 @@ class Contest extends Model
             && ! $this->is_closed
             && ! $this->isNotStartedYet()
             && ! $this->isExpired()
-            && ! $this->isFull()
-            && ! $this->winner_entry_id;
+            && ! $this->isFull();
     }
 
     public function statusLabel(): string
     {
         if ($this->is_closed) {
             return 'Cerrado';
-        }
-        if ($this->winner_entry_id) {
-            return 'Ganador preliminar';
         }
         if (! $this->is_active) {
             return 'Pausado';

@@ -50,7 +50,7 @@
                             <span class="image-placeholder" aria-hidden="true">C21</span>
                         @endif
                         <span class="contest-status-badge {{ $contest->isOpenForRegistration() ? 'is-open' : '' }}">
-                            {{ $contest->statusLabel() }}
+                            {{ $contest->winner_entry_id && !$contest->is_closed ? 'Ganador preliminar' : $contest->statusLabel() }}
                         </span>
                     </div>
 
@@ -99,6 +99,7 @@
                             <div class="admin-contest-winner">
                                 <span>Ganador:</span>
                                 <strong>{{ $contest->winner->participant_name }} ({{ $contest->winner->ticket_code }})</strong>
+                                <span>{{ $contest->winner->socialNetworkLabel() }}: {{ $contest->winner->facebook_handle ?: 'No registrado' }}</span>
                             </div>
                         @endif
 

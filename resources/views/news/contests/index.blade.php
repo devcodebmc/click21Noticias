@@ -73,12 +73,13 @@
                                 </span>
                                 <strong>{{ $contest->title }}</strong>
                                 <span>{{ $contest->sponsor_name }} · {{ $contest->prize }}</span>
-                                @if($contest->winner)
+                                @if($contest->is_closed && $contest->winner)
                                     <span class="contest-archive-winner">
                                         <span class="contest-archive-winner-label">Ganador</span>
                                         <span class="contest-archive-winner-name">{{ $contest->winner->participant_name }}</span>
                                         <span class="contest-archive-winner-icon" aria-hidden="true">@include('components.icon', ['name' => 'star', 'size' => 12])</span>
                                     </span>
+                                    <span class="contest-archive-winner-social">{{ $contest->winner->socialNetworkLabel() }}: {{ $contest->winner->facebook_handle ?: 'No registrado' }}</span>
                                 @endif
                             </a>
                         </li>

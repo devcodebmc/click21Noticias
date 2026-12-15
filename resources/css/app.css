@@ -972,6 +972,14 @@ a.full-banner-media:hover img { transform: scale(1.015); }
     font-weight: 600;
     overflow-wrap: anywhere;
 }
+.contest-archive-winner-social {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
 .contest-archive-empty { padding: 16px 0; color: var(--muted); font-size: 13px; }
 .contest-archive-pagination .pagination-nav {
     align-items: flex-start;
@@ -1173,6 +1181,12 @@ a.full-banner-media:hover img { transform: scale(1.015); }
     text-decoration: underline;
     text-underline-offset: 2px;
 }
+.contest-email-notice {
+    margin: 8px 0 13px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.55;
+}
 .contest-form h2, .contest-closed-box h2 { margin: 6px 0 10px; font: 400 26px/1.15 var(--serif); }
 .contest-ticket-card {
     margin-bottom: 18px;
@@ -1182,6 +1196,10 @@ a.full-banner-media:hover img { transform: scale(1.015); }
     background: #fff4ec;
     text-align: center;
 }
+.contest-ticket-actions { display: grid; justify-items: center; gap: 8px; margin-top: 12px; }
+.contest-ticket-hint { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.contest-ticket-download { border-color: #df9a65; background: #fffaf6; color: #8f431d; }
+.contest-ticket-download:hover { border-color: var(--red); background: #fff0e7; color: var(--red-dark); }
 .contest-ticket-code {
     display: block;
     margin: 8px 0;
@@ -1344,12 +1362,16 @@ a.full-banner-media:hover img { transform: scale(1.015); }
     border-radius: 999px;
 }
 .admin-contest-winner {
+    display: grid;
+    gap: 4px;
     padding: 8px 10px;
     border: 1px solid #b9dcae;
     background: var(--success-soft);
     color: var(--success);
     font-size: 12px;
 }
+.admin-contest-winner > span,
+.admin-contest-winner > strong { display: block; }
 .admin-contest-actions {
     margin-top: auto;
     padding-top: 8px;
@@ -1508,6 +1530,21 @@ a.full-banner-media:hover img { transform: scale(1.015); }
     font-size: 24px;
     margin: 4px 0 6px;
 }
+.winner-notification-status {
+    border: 1px solid #efd8ca;
+    border-radius: 10px;
+    padding: 12px 14px;
+    background: #fff8f4;
+}
+.winner-notification-status p {
+    margin: 0 0 10px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.winner-notification-status form { margin: 0; }
+.winner-notification-status .button { width: 100%; }
 .draw-side-controls .draw-actions {
     margin-top: 0;
     flex-direction: column;

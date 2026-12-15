@@ -100,11 +100,23 @@
                                 <p>
                                     Folio: <strong data-winner-ticket>{{ $contest->winner?->ticket_code }}</strong><br>
                                     <span data-winner-email>{{ $contest->winner?->email }}</span>
-                                    @if($contest->winner?->facebook_handle)
-                                        · FB: <span data-winner-fb>{{ $contest->winner->facebook_handle }}</span>
-                                    @endif
+                                    <br><span data-winner-social-label>{{ $contest->winner?->socialNetworkLabel() ?? 'Red social' }}</span>: <span data-winner-fb>{{ $contest->winner?->facebook_handle ?: 'No registrado' }}</span>
                                 </p>
                             </div>
+
+                            @if($contest->is_closed && $contest->winner)
+                                <div class="winner-notification-status">
+                                    @if($contest->winner_notified_at)
+                                        <p>Notificación enviada a {{ $contest->winner->email }} el {{ $contest->winner_notified_at->translatedFormat('d M Y, H:i') }}.</p>
+                                    @else
+                                        <p>Aún no se ha enviado la notificación al ganador.</p>
+                                        <form action="{{ route('admin.contests.close', $contest) }}" method="post">
+                                            @csrf
+                                            <button class="button button-outline" type="submit">Enviar notificación al ganador</button>
+                                        </form>
+                                    @endif
+                                </div>
+                            @endif
 
                             @if(!$contest->is_closed)
                                 <button class="lever-control-card" type="button" data-spin-draw data-spin-lever title="Tirar de la palanca para sortear" aria-label="Tirar de la palanca para sortear">
@@ -162,6 +174,8 @@
                             'email' => $entry->email,
                             'phone' => $entry->phone,
                             'facebook_handle' => $entry->facebook_handle,
+                            'social_network' => $entry->social_network,
+                            'social_network_label' => $entry->socialNetworkLabel(),
                         ])->values(), JSON_UNESCAPED_UNICODE) !!}
                     </script>
                 @endif
@@ -177,16 +191,16 @@
                 @if($contest->entries->isNotEmpty())
                     <div class="editor-form" style="margin-bottom:12px;">
                         <label class="sr-only" for="participant-search">Buscar participante</label>
-                        <input id="participant-search" type="search" placeholder="Buscar por nombre o folio…" data-participant-search>
+                        <input id="participant-search" type="search" placeholder="Buscar por nombre, folio o red social…" data-participant-search>
                     </div>
                 @endif
                 <div class="participant-marquee-wrap" data-participant-marquee>
                     <ul class="subscriber-list" data-participant-list>
                         @forelse($contest->entries as $entry)
-                            <li class="subscriber-item" data-participant-row data-search-text="{{ mb_strtolower($entry->participant_name.' '.$entry->ticket_code.' '.$entry->email.' '.$entry->facebook_handle) }}">
+                            <li class="subscriber-item" data-participant-row data-search-text="{{ mb_strtolower($entry->participant_name.' '.$entry->ticket_code.' '.$entry->email.' '.$entry->socialNetworkLabel().' '.$entry->facebook_handle) }}">
                                 <div class="subscriber-meta">
                                     <strong>{{ $entry->participant_name }} <small style="color:var(--red);">({{ $entry->ticket_code }})</small></strong>
-                                    <span>{{ $entry->email }}{{ $entry->facebook_handle ? ' · FB: '.$entry->facebook_handle : '' }}</span>
+                                    <span>{{ $entry->email }} · {{ $entry->socialNetworkLabel() }}: {{ $entry->facebook_handle ?: 'No registrado' }}</span>
                                 </div>
                                 @if(!$contest->is_closed)
                                     <form action="{{ route('admin.contests.entries.destroy', [$contest, $entry]) }}" method="post" data-confirm="¿Eliminar a {{ $entry->participant_name }} del sorteo?">

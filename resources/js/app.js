@@ -17,6 +17,157 @@ document.addEventListener('DOMContentLoaded', () => {
             duration: icon === 'error' ? 4500 : 3500,
         });
     });
+
+    document.querySelectorAll('[data-ticket-download]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1200;
+            canvas.height = 960;
+            const context = canvas.getContext('2d');
+
+            if (!context) {
+                NiceAlert.toast({
+                    title: 'No se pudo crear el folio',
+                    text: 'Intenta tomar una captura de pantalla.',
+                    icon: 'error',
+                });
+
+                return;
+            }
+
+            const drawRoundedRect = (x, y, width, height, radius) => {
+                context.beginPath();
+                context.moveTo(x + radius, y);
+                context.arcTo(x + width, y, x + width, y + height, radius);
+                context.arcTo(x + width, y + height, x, y + height, radius);
+                context.arcTo(x, y + height, x, y, radius);
+                context.arcTo(x, y, x + width, y, radius);
+                context.closePath();
+            };
+
+            const drawWrappedText = (text, x, y, maxWidth, lineHeight, font, color, maxLines) => {
+                context.font = font;
+                context.fillStyle = color;
+
+                const words = String(text || '').split(/\s+/).filter(Boolean);
+                const lines = [];
+                let line = '';
+
+                words.forEach((word) => {
+                    const candidate = line ? `${line} ${word}` : word;
+
+                    if (line && context.measureText(candidate).width > maxWidth) {
+                        lines.push(line);
+                        line = word;
+                    } else {
+                        line = candidate;
+                    }
+                });
+
+                if (line) lines.push(line);
+
+                const visibleLines = lines.slice(0, maxLines);
+                if (lines.length > maxLines && visibleLines.length) {
+                    let lastLine = visibleLines[visibleLines.length - 1];
+                    while (lastLine && context.measureText(`${lastLine}…`).width > maxWidth) {
+                        lastLine = lastLine.slice(0, -1).trimEnd();
+                    }
+                    visibleLines[visibleLines.length - 1] = `${lastLine}…`;
+                }
+
+                visibleLines.forEach((value, index) => {
+                    context.fillText(value, x, y + index * lineHeight, maxWidth);
+                });
+
+                return y + visibleLines.length * lineHeight;
+            };
+
+            context.fillStyle = '#fff8f4';
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            drawRoundedRect(32, 32, 1136, 896, 28);
+            context.fillStyle = '#ffffff';
+            context.fill();
+            context.strokeStyle = '#efd8ca';
+            context.lineWidth = 2;
+            context.stroke();
+            context.fillStyle = '#c24708';
+            context.fillRect(32, 32, 1136, 14);
+            context.textBaseline = 'top';
+
+            context.font = '700 24px Arial, sans-serif';
+            context.fillStyle = '#c24708';
+            context.fillText('CLICK 21 NOTICIAS', 88, 82);
+            context.font = '400 44px Georgia, serif';
+            context.fillStyle = '#30231d';
+            context.fillText('Folio de participación', 88, 132);
+
+            context.font = '700 15px Arial, sans-serif';
+            context.fillStyle = '#8b7366';
+            context.fillText('CONCURSO', 88, 218);
+            drawWrappedText(button.dataset.ticketContest, 88, 246, 1024, 42, '600 34px Arial, sans-serif', '#30231d', 3);
+
+            context.font = '700 15px Arial, sans-serif';
+            context.fillStyle = '#8b7366';
+            context.fillText('PARTICIPANTE', 88, 394);
+            drawWrappedText(button.dataset.ticketName, 88, 421, 1024, 34, '600 25px Arial, sans-serif', '#30231d', 2);
+
+            context.font = '700 15px Arial, sans-serif';
+            context.fillStyle = '#8b7366';
+            context.fillText(String(button.dataset.ticketSocialLabel || 'Red social').toUpperCase(), 88, 500);
+            drawWrappedText(button.dataset.ticketHandle, 88, 526, 1024, 30, '400 22px Arial, sans-serif', '#5c4d44', 2);
+
+            context.font = '700 15px Arial, sans-serif';
+            context.fillStyle = '#8b7366';
+            context.fillText('PREMIO', 88, 612);
+            drawWrappedText(button.dataset.ticketPrize, 88, 638, 1024, 28, '400 21px Arial, sans-serif', '#5c4d44', 2);
+
+            context.font = '700 15px Arial, sans-serif';
+            context.fillStyle = '#8b7366';
+            context.fillText('TU FOLIO', 88, 710);
+            context.font = '700 58px "Courier New", monospace';
+            context.fillStyle = '#c24708';
+            context.fillText(button.dataset.ticketCode, 88, 741);
+
+            context.beginPath();
+            context.moveTo(88, 850);
+            context.lineTo(1112, 850);
+            context.strokeStyle = '#efd8ca';
+            context.lineWidth = 2;
+            context.stroke();
+            context.font = '400 17px Arial, sans-serif';
+            context.fillStyle = '#7a6558';
+            context.fillText('Guarda esta imagen o toma una captura para tener tu folio a la mano.', 88, 873);
+
+            canvas.toBlob((blob) => {
+                if (!blob) {
+                    NiceAlert.toast({
+                        title: 'No se pudo crear el folio',
+                        text: 'Intenta tomar una captura de pantalla.',
+                        icon: 'error',
+                    });
+
+                    return;
+                }
+
+                const downloadUrl = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                const safeCode = button.dataset.ticketCode.replace(/[^a-z0-9-]/gi, '').toLowerCase();
+                link.href = downloadUrl;
+                link.download = `folio-${safeCode}.png`;
+                document.body.append(link);
+                link.click();
+                link.remove();
+                window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+
+                NiceAlert.toast({
+                    title: 'Folio descargado',
+                    text: 'También puedes tomar una captura para guardarlo.',
+                    icon: 'success',
+                });
+            }, 'image/png');
+        });
+    });
+
     const revealElements = document.querySelectorAll('[data-reveal]');
 
     if (
@@ -1508,6 +1659,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const winnerName = contestDraw.querySelector('[data-winner-name]');
         const winnerTicket = contestDraw.querySelector('[data-winner-ticket]');
         const winnerEmail = contestDraw.querySelector('[data-winner-email]');
+        const winnerSocialLabel = contestDraw.querySelector('[data-winner-social-label]');
         const closeContestForm = contestDraw.querySelector('[data-close-contest-form]');
         const resetDrawButton = contestDraw.querySelector('[data-reset-draw]');
         const resetDrawHint = contestDraw.querySelector('[data-reset-draw-hint]');
@@ -1864,6 +2016,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (winnerName) winnerName.textContent = entry.name;
                 if (winnerTicket) winnerTicket.textContent = entry.ticket_code;
                 if (winnerEmail) winnerEmail.textContent = entry.email;
+                if (winnerSocialLabel) winnerSocialLabel.textContent = entry.social_network_label;
                 if (closeContestForm) closeContestForm.hidden = false;
                 if (resetDrawButton) resetDrawButton.disabled = false;
                 if (resetDrawHint) resetDrawHint.hidden = true;

@@ -49,7 +49,7 @@
                 </div>
             </dl>
 
-            @if(!$contest->winner && $contest->isOpenForRegistration())
+            @if($contest->isOpenForRegistration())
                 @include('news.partials.share-links', [
                     'shareClass' => 'contest-share-section',
                     'shareHeading' => 'COMPARTE ESTA DINÁMICA',
@@ -68,7 +68,25 @@
                         <span class="eyebrow">{{ $ticket['already'] ? 'YA ESTABAS REGISTRADO' : '¡REGISTRO EXITOSO!' }}</span>
                         <h2>Tu folio de participación</h2>
                         <strong class="contest-ticket-code">{{ $ticket['code'] }}</strong>
-                        <p>Guarda este folio para el sorteo en vivo de Click 21 Noticias.</p>
+                        <p>Participación a nombre de <strong>{{ $ticket['participant_name'] }}</strong>.</p>
+                        <p>{{ $ticket['social_network_label'] }}: <strong>{{ $ticket['social_handle'] ?: 'No registrado' }}</strong></p>
+                        <div class="contest-ticket-actions">
+                            <button
+                                class="button button-outline contest-ticket-download"
+                                type="button"
+                                data-ticket-download
+                                data-ticket-code="{{ $ticket['code'] }}"
+                                data-ticket-name="{{ $ticket['participant_name'] }}"
+                                data-ticket-social-label="{{ $ticket['social_network_label'] }}"
+                                data-ticket-handle="{{ $ticket['social_handle'] ?: 'No registrado' }}"
+                                data-ticket-contest="{{ $ticket['contest_title'] }}"
+                                data-ticket-prize="{{ $ticket['prize'] }}"
+                            >
+                                @include('components.icon', ['name' => 'download', 'size' => 16])
+                                Descargar
+                            </button>
+                            <p class="contest-ticket-hint">También puedes tomar una captura para guardarlo.</p>
+                        </div>
                     </div>
                 @endif
 
@@ -89,13 +107,13 @@
 
                         <label for="contest_email">Correo electrónico <span class="required-mark">*</span></label>
                         <input id="contest_email" name="email" type="email" maxlength="254" value="{{ old('email') }}" placeholder="tu@correo.com" required>
+                        <p class="contest-email-notice">Usaremos este correo para avisarte si resultas ganador. No necesitas suscribirte al boletín.</p>
                         @error('email')<span class="field-error">{{ $message }}</span>@enderror
 
-                        <label for="phone">Teléfono / WhatsApp <span class="field-optional">(opcional)</span></label>
-                        <input id="phone" name="phone" maxlength="30" value="{{ old('phone') }}" placeholder="Para contactarte si ganas">
-
-                        <label for="facebook_handle">Tu usuario o nombre en Facebook <span class="field-optional">(opcional)</span></label>
-                        <input id="facebook_handle" name="facebook_handle" maxlength="120" value="{{ old('facebook_handle') }}" placeholder="Como apareces en Facebook">
+                        <label for="social_handle">Perfil de Facebook o Instagram <span class="required-mark">*</span></label>
+                        <input id="social_handle" name="social_handle" maxlength="120" value="{{ old('social_handle') }}" placeholder="Tu @usuario o enlace al perfil" required>
+                        <p class="contest-email-notice">Ingresa el usuario o enlace de una de estas redes. Lo validaremos junto con tu folio al entregar el premio.</p>
+                        @error('social_handle')<span class="field-error">{{ $message }}</span>@enderror
 
                         <label class="checkbox-label contest-terms-label">
                             <input type="checkbox" name="terms" value="1" required @checked(old('terms'))>
@@ -115,11 +133,12 @@
                 @endif
             </div>
 
-            @if($contest->winner)
+            @if($contest->is_closed && $contest->winner)
                 <section class="contest-winner-feature" aria-labelledby="contest-winner-name">
                     <div class="contest-winner-copy">
-                        <span class="eyebrow">{{ $contest->is_closed ? 'GANADOR DEFINITIVO' : 'GANADOR DEL SORTEO' }}</span>
+                        <span class="eyebrow">GANADOR DEFINITIVO</span>
                         <h2 id="contest-winner-name">{{ $contest->winner->participant_name }}</h2>
+                        <p>{{ $contest->winner->socialNetworkLabel() }}: <strong>{{ $contest->winner->facebook_handle ?: 'No registrado' }}</strong></p>
                         <p>Boleto ganador: <strong>{{ $contest->winner->ticket_code }}</strong></p>
                     </div>
                     <span class="contest-winner-icon" aria-hidden="true">@include('components.icon', ['name' => 'star', 'size' => 20])</span>
@@ -128,22 +147,21 @@
         </aside>
     </section>
 
-    @if($contest->description || $contest->sponsor_url)
-        <div class="contest-detail-copy site-wrap">
+    <div class="contest-detail-copy site-wrap">
+        <section class="contest-rules" aria-labelledby="contest-rules-heading">
+            <h2 id="contest-rules-heading">Bases de participación</h2>
             @if($contest->description)
-                <section class="contest-rules" aria-labelledby="contest-rules-heading">
-                    <h2 id="contest-rules-heading">Bases de participación</h2>
                     <p>{!! nl2br(e($contest->description)) !!}</p>
-                </section>
             @endif
+            <p>Para recibir el premio, la persona ganadora deberá presentar su folio y mostrar el mismo perfil de Facebook o Instagram cuyo usuario o enlace registró en esta dinámica.</p>
+        </section>
 
-            @if($contest->sponsor_url)
-                <p class="contest-sponsor-link">
-                    <a class="text-link" href="{{ $contest->sponsor_url }}" target="_blank" rel="noopener noreferrer">
-                        Visitar a {{ $contest->sponsor_name }} @include('components.icon', ['name' => 'arrow-up-right', 'size' => 14])
-                    </a>
-                </p>
-            @endif
-        </div>
-    @endif
+        @if($contest->sponsor_url)
+            <p class="contest-sponsor-link">
+                <a class="text-link" href="{{ $contest->sponsor_url }}" target="_blank" rel="noopener noreferrer">
+                    Visitar a {{ $contest->sponsor_name }} @include('components.icon', ['name' => 'arrow-up-right', 'size' => 14])
+                </a>
+            </p>
+        @endif
+    </div>
 @endsection
