@@ -448,8 +448,8 @@ select:-webkit-autofill {
     margin-bottom: 26px;
 }
 .story-grid-masonry .story-card-body { min-height: 0; }
-.story-grid-masonry > *:nth-child(2n) .story-image { height: 260px; }
-.story-grid-masonry > *:nth-child(3n) .story-image { height: 180px; }
+.story-grid-masonry > *:nth-child(2n) .story-image { aspect-ratio: 5 / 4; }
+.story-grid-masonry > *:nth-child(3n) .story-image { aspect-ratio: 3 / 2; }
 
 /* Grid: Bento */
 .story-grid-bento {
@@ -484,10 +484,9 @@ select:-webkit-autofill {
 }
 .story-grid-asymmetric > * { grid-column: span 4; }
 .story-grid-asymmetric > *:nth-child(5n+1) { grid-column: span 7; }
-.story-grid-asymmetric > *:nth-child(5n+1) .story-image { height: 310px; }
 .story-grid-asymmetric > *:nth-child(5n+1) h3 { font-size: 30px; }
 .story-grid-asymmetric > *:nth-child(5n+2) { grid-column: span 5; }
-.story-grid-asymmetric > *:nth-child(5n+2) .story-image { height: 310px; }
+.story-grid-asymmetric > *:nth-child(5n+2) .story-image { aspect-ratio: 4 / 3; }
 
 /* Grid: Broken Grid (deliberate asymmetric & staggered editorial layout) */
 .story-grid-broken {
@@ -1954,7 +1953,6 @@ a.full-banner-media:hover img { transform: scale(1.015); }
         grid-row: auto;
         margin-top: 0;
     }
-    .story-grid-asymmetric > *:nth-child(5n+1) .story-image,
     .story-grid-broken > *:nth-child(4n+1) .story-image,
     .story-grid-broken > *:nth-child(4n+2) .story-image,
     .story-grid-broken > *:nth-child(4n+3) .story-image,
@@ -1967,7 +1965,7 @@ a.full-banner-media:hover img { transform: scale(1.015); }
 }
 .story-card { min-width: 0; overflow: hidden; border: 0; border-radius: 0; background: transparent; color: var(--ink); transition: transform .25s ease; }
 .story-card:hover { transform: translateY(-3px); }
-.story-image { display: block; height: 218px; overflow: hidden; border-radius: 17px; background: var(--paper-deep); }
+.story-image { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 17px; background: var(--paper-deep); }
 .story-image img { transition: transform .45s ease; }
 .story-card:hover .story-image img { transform: scale(1.04); }
 .story-card-body { min-height: 204px; display: flex; flex-direction: column; padding: 13px 0 0; }
@@ -2594,9 +2592,6 @@ body.is-dragging-card { user-select: none; -webkit-user-select: none; }
 .lead-image:hover img,
 .story-card:hover .story-image img {
     transform: scale(1.03);
-}
-.story-image {
-    aspect-ratio: 16 / 10;
 }
 .story-card h3 a,
 .aside-story h2 a,
