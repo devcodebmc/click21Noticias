@@ -16,6 +16,40 @@ class PublicNewsController extends Controller
 {
     public function home(): View
     {
+        $version = $this->homeContentVersion();
+
+        return view('news.home', [
+            ...$this->homeData(),
+            'homeVersion' => $version,
+        ]);
+    }
+
+    public function homeUpdates(Request $request): Response
+    {
+        $validated = $request->validate([
+            'version' => ['required', 'string', 'size:64'],
+        ]);
+        $version = $this->homeContentVersion();
+
+        if (hash_equals($version, $validated['version'])) {
+            return response('', 204)->header('Cache-Control', 'no-store');
+        }
+
+        $homeData = $this->homeData();
+
+        return response()
+            ->view('news.home', [
+                ...$homeData,
+                'homeVersion' => $version,
+            ])
+            ->header('Cache-Control', 'no-store');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function homeData(): array
+    {
         SectionBanner::deactivateExpired();
 
         $featured = Article::published()
@@ -75,7 +109,7 @@ class PublicNewsController extends Controller
             ->orderBy('id')
             ->get();
 
-        return view('news.home', compact(
+        return compact(
             'featured',
             'sections',
             'recentArticles',
@@ -84,7 +118,21 @@ class PublicNewsController extends Controller
             'reportajes',
             'fullWidthBanners',
             'homeSquareBanners',
-        ));
+        );
+    }
+
+    private function homeContentVersion(): string
+    {
+        $published = Article::published()
+            ->selectRaw('COUNT(*) as total, MAX(id) as latest_id, MAX(updated_at) as latest_update, MAX(published_at) as latest_publication')
+            ->first();
+
+        return hash('sha256', implode('|', [
+            (string) $published->total,
+            (string) $published->latest_id,
+            (string) $published->latest_update,
+            (string) $published->latest_publication,
+        ]));
     }
 
     public function reportajes(): View

@@ -5,6 +5,45 @@ import '@josecienty/nice-alert/style.css';
 window.NiceAlert = NiceAlert;
 
 document.addEventListener('DOMContentLoaded', () => {
+    const liveHome = document.querySelector('[data-live-home]');
+
+    if (liveHome) {
+        let isCheckingHome = false;
+
+        window.setInterval(async () => {
+            if (isCheckingHome || document.visibilityState !== 'visible') return;
+
+            isCheckingHome = true;
+
+            try {
+                const url = new URL(liveHome.dataset.homeUpdatesUrl, window.location.origin);
+                url.searchParams.set('version', liveHome.dataset.homeVersion);
+
+                const response = await fetch(url, {
+                    headers: { Accept: 'text/html' },
+                    cache: 'no-store',
+                });
+
+                if (response.status === 204) return;
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+                const updatedHome = page.querySelector('[data-live-home]');
+
+                if (!updatedHome || !updatedHome.dataset.homeVersion) {
+                    throw new Error('La respuesta no contiene el fragmento actualizado de portada.');
+                }
+
+                liveHome.innerHTML = updatedHome.innerHTML;
+                liveHome.dataset.homeVersion = updatedHome.dataset.homeVersion;
+            } catch (error) {
+                console.error('No se pudo actualizar la portada en vivo.', error);
+            } finally {
+                isCheckingHome = false;
+            }
+        }, 60000);
+    }
+
     document.querySelectorAll('[data-nice-alert]').forEach((flash) => {
         const icon = flash.dataset.niceAlert || 'info';
         const text = flash.dataset.niceAlertText || flash.textContent?.trim();

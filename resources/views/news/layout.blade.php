@@ -207,7 +207,13 @@
             <a href="{{ route('news.search') }}" class="nav-latest">LO ÚLTIMO @include('components.icon', ['name' => 'arrow-up-right', 'size' => 12])</a>
         </div>
     </nav>
-    <main>
+    <main
+        @if(View::hasSection('live-home'))
+            data-live-home
+            data-home-updates-url="{{ route('news.home-updates') }}"
+            data-home-version="{{ $homeVersion }}"
+        @endif
+    >
         @yield('content')
     </main>
     <footer class="site-footer">

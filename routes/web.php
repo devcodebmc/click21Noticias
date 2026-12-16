@@ -13,6 +13,7 @@ use App\Http\Controllers\PublicNewsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PublicNewsController::class, 'home'])->name('home');
+Route::get('/actualizaciones/portada', [PublicNewsController::class, 'homeUpdates'])->name('news.home-updates');
 Route::get('/sitemap.xml', [PublicNewsController::class, 'sitemap'])->name('news.sitemap');
 Route::get('/rss.xml', [PublicNewsController::class, 'rss'])->name('news.rss');
 Route::get('/robots.txt', function () {

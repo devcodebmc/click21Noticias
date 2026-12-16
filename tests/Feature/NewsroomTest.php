@@ -37,6 +37,7 @@ class NewsroomTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee($article->title)
+            ->assertSee('data-live-home', false)
             ->assertSee('data-live-clock', false);
 
         $this->get('/seguridad')
@@ -54,6 +55,41 @@ class NewsroomTest extends TestCase
             ->assertSee('data-copy-link-button', false)
             ->assertSee('aria-label="Copiar enlace"', false)
             ->assertDontSee('<script>', false);
+    }
+
+    public function test_homepage_live_updates_include_a_scheduled_article_when_it_becomes_public(): void
+    {
+        $publishAt = now()->addMinutes(10)->startOfMinute();
+        $scheduled = Article::create([
+            'title' => 'Noticia que se activa mientras lees',
+            'slug' => 'noticia-que-se-activa-mientras-lees',
+            'body' => '<p>Contenido programado.</p>',
+            'status' => 'published',
+            'published_at' => $publishAt,
+        ]);
+
+        $homeResponse = $this->get(route('home'))->assertOk();
+        preg_match('/data-home-version="([a-f0-9]{64})"/', $homeResponse->getContent(), $matches);
+        $initialVersion = $matches[1] ?? null;
+        $this->assertNotNull($initialVersion);
+
+        $this->get(route('news.home-updates', ['version' => $initialVersion]))
+            ->assertNoContent()
+            ->assertHeader('cache-control', 'no-store, private');
+
+        $this->travelTo($publishAt);
+
+        $updatedResponse = $this->get(route('news.home-updates', ['version' => $initialVersion]))
+            ->assertOk()
+            ->assertSee($scheduled->title)
+            ->assertHeader('cache-control', 'no-store, private');
+        preg_match('/data-home-version="([a-f0-9]{64})"/', $updatedResponse->getContent(), $updatedMatches);
+        $updatedVersion = $updatedMatches[1] ?? null;
+        $this->assertNotNull($updatedVersion);
+        $this->assertNotSame($initialVersion, $updatedVersion);
+
+        $this->get(route('news.home-updates', ['version' => $updatedVersion]))
+            ->assertNoContent();
     }
 
     public function test_homepage_displays_active_lateral_banner_and_its_caption(): void
