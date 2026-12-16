@@ -73,6 +73,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 liveHome.innerHTML = updatedHome.innerHTML;
                 liveHome.dataset.homeVersion = updatedHome.dataset.homeVersion;
+
+                if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    liveHome.classList.remove('is-home-updating');
+                    void liveHome.offsetWidth;
+                    liveHome.classList.add('is-home-updating');
+                    liveHome.addEventListener('animationend', (event) => {
+                        if (event.target === liveHome && event.animationName === 'home-content-refresh') {
+                            liveHome.classList.remove('is-home-updating');
+                        }
+                    }, { once: true });
+                }
             } catch (error) {
                 console.error('No se pudo actualizar la portada en vivo.', error);
             } finally {
