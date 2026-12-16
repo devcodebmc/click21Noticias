@@ -55,7 +55,8 @@
                     <input id="image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" data-image-preview-input>
                     <span class="image-dropzone-hint">Pega una imagen con <strong>Ctrl+V</strong>, arrástrala aquí o selecciónala desde tu equipo.</span>
                 </div>
-                <span class="field-hint">JPG, PNG o WebP · máximo 5 MB. Puedes insertar imágenes dentro del texto con el botón del editor.</span>
+                <span class="field-hint">JPG, PNG o WebP · máximo 5 MB. En tu dispositivo, el navegador reduce imágenes grandes y las convierte a WebP cuando el resultado pesa menos. También puedes insertar imágenes dentro del texto con el botón del editor.</span>
+                <span class="field-hint" data-image-optimization-status role="status" aria-live="polite"></span>
                 @error('image')<span class="field-error">{{ $message }}</span>@enderror
                 <label for="image_alt">Texto alternativo de la imagen</label>
                 <input id="image_alt" name="image_alt" value="{{ old('image_alt', $article->image_alt) }}" maxlength="180" placeholder="Describe brevemente lo que se ve">

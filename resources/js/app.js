@@ -440,27 +440,102 @@ document.addEventListener('DOMContentLoaded', () => {
     const imagePreview = document.querySelector('[data-image-preview]');
     const imagePreviewWrap = document.querySelector('[data-image-preview-wrap]');
     const imageAltInput = document.querySelector('#image_alt');
+    const imageOptimizationStatus = document.querySelector('[data-image-optimization-status]');
     let imagePreviewUrl = null;
+    let imageSelection = 0;
+    let imageOptimizationPending = false;
+    let imageSubmitQueued = false;
+    let pendingImageSubmitter = null;
 
-    const applyImageFile = (file, fromPaste = false) => {
+    const optimizeImageFile = async (file, filename = file.name || 'imagen') => {
+        if (
+            !file.type.startsWith('image/')
+            || typeof window.createImageBitmap !== 'function'
+            || typeof HTMLCanvasElement.prototype.toBlob !== 'function'
+        ) {
+            return file;
+        }
+
+        const bitmap = await window.createImageBitmap(file);
+
+        try {
+            const maxDimension = 2000;
+            const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+            canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+
+            const context = canvas.getContext('2d');
+            if (!context) throw new Error('No se pudo preparar la imagen para optimizarla.');
+
+            context.imageSmoothingQuality = 'high';
+            context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+            const optimizedBlob = await new Promise((resolve) => {
+                canvas.toBlob(resolve, 'image/webp', 0.86);
+            });
+
+            if (
+                !optimizedBlob
+                || optimizedBlob.type !== 'image/webp'
+                || optimizedBlob.size >= file.size
+            ) {
+                return file;
+            }
+
+            const baseName = filename.replace(/\.[^.]+$/, '') || 'imagen';
+            return new File([optimizedBlob], `${baseName}.webp`, {
+                type: 'image/webp',
+                lastModified: Date.now(),
+            });
+        } finally {
+            bitmap.close();
+        }
+    };
+
+    const applyImageFile = async (file, fromPaste = false) => {
         if (!file || !file.type.startsWith('image/')) return;
+
+        const selection = ++imageSelection;
+        imageOptimizationPending = true;
+        if (imageOptimizationStatus) imageOptimizationStatus.textContent = 'Optimizando imagen en este dispositivo…';
+
+        let uploadFile = file;
+        try {
+            if (typeof DataTransfer !== 'undefined' && imageInput) {
+                uploadFile = await optimizeImageFile(file);
+            }
+        } catch (error) {
+            console.warn('No se pudo optimizar la imagen en el navegador; se conservará el archivo original.', error);
+            if (imageOptimizationStatus) imageOptimizationStatus.textContent = 'No se pudo optimizar; se conservará el archivo original.';
+        }
+
+        if (selection !== imageSelection) return;
 
         if (typeof DataTransfer !== 'undefined' && imageInput) {
             const dt = new DataTransfer();
             const extension = (file.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
-            const normalizedFile = file.name && file.name !== 'image.png'
-                ? file
-                : new File([file], `captura-${Date.now()}.${extension}`, { type: file.type });
+            const normalizedFile = uploadFile.name
+                ? uploadFile
+                : new File([uploadFile], `captura-${Date.now()}.${extension}`, { type: uploadFile.type });
             dt.items.add(normalizedFile);
             imageInput.files = dt.files;
         }
 
         if (imagePreview && imagePreviewWrap) {
             if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
-            imagePreviewUrl = URL.createObjectURL(file);
+            imagePreviewUrl = URL.createObjectURL(uploadFile);
             imagePreview.src = imagePreviewUrl;
-            imagePreview.alt = imageAltInput?.value.trim() || file.name || 'Vista previa de imagen';
+            imagePreview.alt = imageAltInput?.value.trim() || uploadFile.name || 'Vista previa de imagen';
             imagePreviewWrap.hidden = false;
+        }
+
+        if (imageOptimizationStatus && uploadFile !== file) {
+            const originalSize = (file.size / 1024 / 1024).toFixed(2);
+            const optimizedSize = (uploadFile.size / 1024 / 1024).toFixed(2);
+            imageOptimizationStatus.textContent = `Imagen optimizada: ${originalSize} MB → ${optimizedSize} MB.`;
+        } else if (imageOptimizationStatus && !imageOptimizationStatus.textContent.startsWith('No se pudo')) {
+            imageOptimizationStatus.textContent = 'Imagen lista para guardar.';
         }
 
         if (fromPaste) {
@@ -471,7 +546,27 @@ document.addEventListener('DOMContentLoaded', () => {
                 duration: 2400,
             });
         }
+
+        imageOptimizationPending = false;
+        if (imageSubmitQueued && imageInput?.form) {
+            const submitter = pendingImageSubmitter;
+            imageSubmitQueued = false;
+            pendingImageSubmitter = null;
+            if (submitter) {
+                imageInput.form.requestSubmit(submitter);
+            } else {
+                imageInput.form.requestSubmit();
+            }
+        }
     };
+
+    imageInput?.form?.addEventListener('submit', (event) => {
+        if (!imageOptimizationPending) return;
+        event.preventDefault();
+        imageSubmitQueued = true;
+        pendingImageSubmitter = event.submitter instanceof HTMLElement ? event.submitter : null;
+        if (imageOptimizationStatus) imageOptimizationStatus.textContent = 'Espera un momento mientras preparamos la imagen…';
+    });
 
     imageInput?.addEventListener('change', () => {
         const file = imageInput.files?.[0];
@@ -590,7 +685,13 @@ document.addEventListener('DOMContentLoaded', () => {
             content_style: 'body { font-family: Georgia, serif; font-size: 17px; line-height: 1.7; color: #1d211e; }',
             images_upload_handler: async (blobInfo) => {
                 const formData = new FormData();
-                formData.append('file', blobInfo.blob(), blobInfo.filename());
+                let uploadFile = blobInfo.blob();
+                try {
+                    uploadFile = await optimizeImageFile(uploadFile, blobInfo.filename());
+                } catch (error) {
+                    console.warn('No se pudo optimizar una imagen del artículo; se subirá el archivo original.', error);
+                }
+                formData.append('file', uploadFile, uploadFile.name || blobInfo.filename());
 
                 const response = await fetch(editor.dataset.mediaUpload, {
                     method: 'POST',
