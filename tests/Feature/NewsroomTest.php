@@ -2,6 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Mail\ContestWinnerMail;
+use App\Mail\NewsletterBroadcastMail;
+use App\Mail\NewsletterConfirmationMail;
+use App\Models\ActivityLog;
 use App\Models\Article;
 use App\Models\Category;
 use App\Models\Contest;
@@ -11,6 +15,7 @@ use App\Models\NewsletterSubscriber;
 use App\Models\SectionBanner;
 use App\Models\User;
 use Database\Seeders\LocalContestSeeder;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Config;
@@ -341,7 +346,7 @@ class NewsroomTest extends TestCase
         $this->actingAs($admin)
             ->post(route('admin.contests.winner', $contest), ['winner_entry_id' => $winner->id])
             ->assertOk();
-        Mail::assertNotSent(\App\Mail\ContestWinnerMail::class);
+        Mail::assertNotSent(ContestWinnerMail::class);
 
         $this->post(route('admin.contests.close', $contest))
             ->assertRedirect()
@@ -350,8 +355,8 @@ class NewsroomTest extends TestCase
         $contest->refresh();
         $this->assertTrue($contest->is_closed);
         $this->assertNotNull($contest->winner_notified_at);
-        Mail::assertSent(\App\Mail\ContestWinnerMail::class, 1);
-        $winnerMail = Mail::sent(\App\Mail\ContestWinnerMail::class)->first();
+        Mail::assertSent(ContestWinnerMail::class, 1);
+        $winnerMail = Mail::sent(ContestWinnerMail::class)->first();
         $this->assertTrue($winnerMail->hasTo('ganador@example.test'));
         $this->assertStringContainsString('Un premio especial', $winnerMail->render());
         $this->assertStringContainsString('ganador.correo', $winnerMail->render());
@@ -360,7 +365,7 @@ class NewsroomTest extends TestCase
         $this->post(route('admin.contests.close', $contest))
             ->assertRedirect()
             ->assertSessionHas('success', 'El concurso ya estaba cerrado y el ganador ya fue notificado.');
-        Mail::assertSent(\App\Mail\ContestWinnerMail::class, 1);
+        Mail::assertSent(ContestWinnerMail::class, 1);
     }
 
     public function test_local_contest_seeder_creates_active_contests_with_images_and_idempotent_entries(): void
@@ -1062,11 +1067,11 @@ class NewsroomTest extends TestCase
         ])->assertSessionHas('newsletter_status', 'Ya te enviamos un enlace de confirmación. Revisa tu correo o la carpeta de spam.');
 
         $this->assertDatabaseCount('newsletter_subscribers', 1);
-        Mail::assertSent(\App\Mail\NewsletterConfirmationMail::class, 1);
+        Mail::assertSent(NewsletterConfirmationMail::class, 1);
 
         $editor = User::factory()->create();
         $subscriber = NewsletterSubscriber::firstOrFail();
-        $confirmationMail = Mail::sent(\App\Mail\NewsletterConfirmationMail::class)->first();
+        $confirmationMail = Mail::sent(NewsletterConfirmationMail::class)->first();
         $confirmationUrl = $confirmationMail->confirmationUrl;
         $this->assertStringContainsString('Revisar solicitud', $confirmationMail->render());
         $expiredUrl = URL::temporarySignedRoute(
@@ -1082,11 +1087,11 @@ class NewsroomTest extends TestCase
             ->assertSee('Tu suscripción quedó confirmada.');
         $this->assertNotNull($subscriber->fresh()->confirmed_at);
         Mail::assertSent(
-            \App\Mail\NewsletterBroadcastMail::class,
+            NewsletterBroadcastMail::class,
             fn ($mail) => $mail->hasTo($subscriber->email),
         );
         $welcomeMail = Mail::sent(
-            \App\Mail\NewsletterBroadcastMail::class,
+            NewsletterBroadcastMail::class,
             fn ($mail) => $mail->hasTo($subscriber->email),
         )->first();
         $this->assertStringContainsString('Tu correo quedó confirmado.', $welcomeMail->render());
@@ -1105,7 +1110,7 @@ class NewsroomTest extends TestCase
         ])->assertSessionHas('newsletter_status', 'Este correo ya está suscrito al boletín.');
         $this->assertSame(
             1,
-            Mail::sent(\App\Mail\NewsletterBroadcastMail::class)
+            Mail::sent(NewsletterBroadcastMail::class)
                 ->filter(fn ($mail) => $mail->hasTo($subscriber->email))
                 ->count(),
         );
@@ -1161,7 +1166,7 @@ class NewsroomTest extends TestCase
             ->assertTooManyRequests();
 
         $this->assertDatabaseCount('newsletter_subscribers', 5);
-        Mail::assertSent(\App\Mail\NewsletterConfirmationMail::class, 5);
+        Mail::assertSent(NewsletterConfirmationMail::class, 5);
     }
 
     public function test_newsletter_confirms_sends_broadcast_and_supports_unsubscribe(): void
@@ -1173,10 +1178,10 @@ class NewsroomTest extends TestCase
             'consent' => '1',
         ])->assertRedirect();
 
-        Mail::assertSent(\App\Mail\NewsletterConfirmationMail::class, fn ($mail) => $mail->hasTo('nuevo@example.com'));
+        Mail::assertSent(NewsletterConfirmationMail::class, fn ($mail) => $mail->hasTo('nuevo@example.com'));
 
         $subscriber = NewsletterSubscriber::firstOrFail();
-        $confirmationUrl = Mail::sent(\App\Mail\NewsletterConfirmationMail::class)->first()->confirmationUrl;
+        $confirmationUrl = Mail::sent(NewsletterConfirmationMail::class)->first()->confirmationUrl;
 
         $this->get($confirmationUrl)
             ->assertOk()
@@ -1209,7 +1214,7 @@ class NewsroomTest extends TestCase
             ->assertRedirect()
             ->assertSessionHas('success');
 
-        Mail::assertSent(\App\Mail\NewsletterBroadcastMail::class, fn ($mail) => $mail->hasTo('hola@click21.test'));
+        Mail::assertSent(NewsletterBroadcastMail::class, fn ($mail) => $mail->hasTo('hola@click21.test'));
 
         $this->actingAs($editor)
             ->post(route('admin.newsletter.send'), [
@@ -1221,8 +1226,8 @@ class NewsroomTest extends TestCase
             ->assertRedirect()
             ->assertSessionHas('success');
 
-        Mail::assertSent(\App\Mail\NewsletterBroadcastMail::class, fn ($mail) => $mail->hasTo('nuevo@example.com'));
-        Mail::assertNotSent(\App\Mail\NewsletterBroadcastMail::class, fn ($mail) => $mail->hasTo('pendiente@example.com'));
+        Mail::assertSent(NewsletterBroadcastMail::class, fn ($mail) => $mail->hasTo('nuevo@example.com'));
+        Mail::assertNotSent(NewsletterBroadcastMail::class, fn ($mail) => $mail->hasTo('pendiente@example.com'));
 
         $unsubscribeUrl = URL::signedRoute('newsletter.unsubscribe', ['subscriber' => $subscriber->id]);
 
@@ -1353,8 +1358,72 @@ class NewsroomTest extends TestCase
 
         Notification::assertSentTo(
             $editor,
-            \Illuminate\Auth\Notifications\ResetPassword::class,
+            ResetPassword::class,
         );
+    }
+
+    public function test_scheduled_articles_remain_hidden_and_become_featured_when_due(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+        $currentFeatured = $this->publishedArticle();
+        $currentFeatured->update(['is_featured' => true]);
+        $publishAt = now()->addHours(2)->startOfMinute();
+
+        $this->actingAs($editor)
+            ->post(route('admin.articles.store'), [
+                'title' => 'Historia programada',
+                'body' => '<p>Se publicará más tarde.</p>',
+                'status' => 'published',
+                'published_at' => $publishAt->format('Y-m-d\TH:i'),
+                'is_featured' => '1',
+            ])
+            ->assertRedirect(route('admin.dashboard'));
+
+        $scheduled = Article::where('slug', 'historia-programada')->firstOrFail();
+        $this->assertTrue($scheduled->scheduled_feature);
+        $this->assertFalse($scheduled->is_featured);
+        $this->assertTrue($currentFeatured->fresh()->is_featured);
+        $this->assertDatabaseHas('activity_logs', [
+            'event' => 'article.scheduled',
+            'subject_id' => $scheduled->id,
+            'user_id' => $editor->id,
+        ]);
+        $this->get(route('news.article', $scheduled->slug))->assertNotFound();
+
+        $this->travelTo($publishAt);
+        $this->artisan('articles:activate-scheduled-features')->assertExitCode(0);
+
+        $this->assertTrue($scheduled->fresh()->is_featured);
+        $this->assertFalse($scheduled->fresh()->scheduled_feature);
+        $this->assertFalse($currentFeatured->fresh()->is_featured);
+        $this->get(route('news.article', $scheduled->slug))->assertOk();
+    }
+
+    public function test_admin_activity_page_lists_editorial_changes_and_is_admin_only(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+
+        $this->actingAs($editor)
+            ->post(route('admin.articles.store'), [
+                'title' => 'Borrador de auditoría',
+                'body' => '<p>Contenido de prueba.</p>',
+                'status' => 'draft',
+            ])
+            ->assertRedirect(route('admin.dashboard'));
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)
+            ->get(route('admin.activity.index'))
+            ->assertOk()
+            ->assertSee('Registro de actividad')
+            ->assertSee('Borrador de auditoría')
+            ->assertSee('Noticia creada');
+
+        $this->actingAs($editor)
+            ->get(route('admin.activity.index'))
+            ->assertForbidden();
+
+        $this->assertSame(1, ActivityLog::where('event', 'article.created')->count());
     }
 
     private function publishedArticle(?Category $category = null): Article

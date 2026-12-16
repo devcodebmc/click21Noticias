@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -50,7 +51,10 @@ class UserController extends Controller
             'password' => ['required', 'string', 'min:12', 'confirmed'],
         ]);
 
-        User::create($validated);
+        $user = User::create($validated);
+        ActivityLogger::record('user.created', $user, [
+            'role' => ['from' => null, 'to' => $user->role],
+        ]);
 
         return redirect()->route('admin.users.index')->with('success', 'El perfil se creó correctamente.');
     }
@@ -91,11 +95,26 @@ class UserController extends Controller
             ])->withInput($request->except('password', 'password_confirmation'));
         }
 
+        $before = [
+            'name' => $user->name,
+            'email' => $user->email,
+            'role' => $user->role,
+        ];
+
         if (empty($validated['password'])) {
             unset($validated['password']);
         }
 
         $user->update($validated);
+        $changes = [];
+
+        foreach (['name', 'email', 'role'] as $field) {
+            if ($before[$field] !== $user->{$field}) {
+                $changes[$field] = ['from' => $before[$field], 'to' => $user->{$field}];
+            }
+        }
+
+        ActivityLogger::record('user.updated', $user, $changes);
 
         return redirect()->route('admin.users.index')->with('success', 'El perfil se actualizó correctamente.');
     }

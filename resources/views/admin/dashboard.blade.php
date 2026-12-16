@@ -17,6 +17,7 @@
             <article class="stat-card"><span>Historias totales</span><strong>{{ $counts['articles'] }}</strong><small>En tu redacción</small></article>
             <article class="stat-card"><span>Reportajes</span><strong>{{ $counts['reportajes'] }}</strong><small><a class="stat-link" href="{{ route('admin.dashboard', ['tipo' => 'reportajes']) }}">Ver reportajes</a></small></article>
             <article class="stat-card"><span>Publicadas</span><strong>{{ $counts['published'] }}</strong><small>Visibles en el sitio</small></article>
+            <article class="stat-card"><span>Programadas</span><strong>{{ $counts['scheduled'] }}</strong><small>Se publicarán automáticamente</small></article>
             <article class="stat-card"><span>Borradores</span><strong>{{ $counts['drafts'] }}</strong><small>Esperando su momento</small></article>
             <article class="stat-card"><span>Secciones temáticas</span><strong>{{ $counts['categories'] }}</strong><small>Con página propia</small></article>
             <article class="stat-card"><span>Boletín</span><strong>{{ $counts['subscribers'] }}</strong><small><a class="stat-link" href="{{ route('admin.newsletter.index') }}">Suscriptores</a></small></article>
@@ -77,15 +78,19 @@
                                             value="{{ $article->status === 'published' ? 'draft' : 'published' }}"
                                             role="switch"
                                             aria-checked="{{ $article->status === 'published' ? 'true' : 'false' }}"
-                                            aria-label="{{ $article->status === 'published' ? 'Publicada. Cambiar a borrador' : 'Borrador. Publicar noticia' }}: {{ $article->title }}"
-                                            title="{{ $article->status === 'published' ? 'Cambiar a borrador' : 'Publicar noticia' }}"
+                                            aria-label="{{ $article->isScheduled() ? 'Programada. Cancelar publicación' : ($article->status === 'published' ? 'Publicada. Cambiar a borrador' : 'Borrador. Publicar noticia') }}: {{ $article->title }}"
+                                            title="{{ $article->isScheduled() ? 'Cancelar publicación programada' : ($article->status === 'published' ? 'Cambiar a borrador' : 'Publicar noticia') }}"
                                         >
                                             <span class="status-toggle-track" aria-hidden="true"></span>
-                                            <span class="status-toggle-copy">{{ $article->status === 'published' ? 'Publicada' : 'Borrador' }}</span>
+                                            <span class="status-toggle-copy">{{ $article->isScheduled() ? 'Programada' : ($article->status === 'published' ? 'Publicada' : 'Borrador') }}</span>
                                         </button>
+                                        @if($article->isScheduled())
+                                            <small>Se publicará {{ $article->published_at->translatedFormat('d M Y, H:i') }}</small>
+                                        @endif
                                     </form>
                                 @else
-                                    <span class="status-pill {{ $article->status === 'published' ? 'status-published' : 'status-draft' }}">{{ $article->status === 'published' ? 'Publicada' : 'Borrador' }}</span>
+                                    <span class="status-pill {{ $article->status === 'published' ? 'status-published' : 'status-draft' }}">{{ $article->isScheduled() ? 'Programada' : ($article->status === 'published' ? 'Publicada' : 'Borrador') }}</span>
+                                    @if($article->isScheduled())<small>Se publicará {{ $article->published_at->translatedFormat('d M Y, H:i') }}</small>@endif
                                 @endcan
                             </dd>
                         </div>

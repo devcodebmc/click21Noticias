@@ -122,8 +122,8 @@
                     </select>
                     <label for="published_at">Fecha de publicación</label>
                     <input id="published_at" name="published_at" type="datetime-local" value="{{ old('published_at', $article->published_at?->format('Y-m-d\TH:i')) }}">
-                    <span class="field-hint">Déjala vacía para usar la fecha actual.</span>
-                    <label class="checkbox-label feature-check"><input type="checkbox" name="is_featured" value="1" @checked(old('is_featured', $article->is_featured))><span><strong>Hacer noticia principal</strong><small>Destacarla en lo más alto de la portada.</small></span></label>
+                    <span class="field-hint">Déjala vacía para publicar en este momento. Una fecha futura programará la publicación automáticamente.</span>
+                    <label class="checkbox-label feature-check"><input type="checkbox" name="is_featured" value="1" @checked(old('is_featured', $article->is_featured || $article->scheduled_feature))><span><strong>Hacer noticia principal</strong><small>Si programas la nota, ocupará el espacio principal al llegar su fecha.</small></span></label>
                 @else
                     <input type="hidden" name="status" value="draft">
                     <p class="field-hint">Tus notas se guardan como borrador. Una persona editora revisará y publicará el contenido.</p>

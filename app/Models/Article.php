@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Support\Facades\Storage;
 
 class Article extends Model
 {
@@ -27,6 +26,7 @@ class Article extends Model
         'seo_description',
         'status',
         'is_featured',
+        'scheduled_feature',
         'is_reportaje',
         'published_at',
     ];
@@ -35,6 +35,7 @@ class Article extends Model
     {
         return [
             'is_featured' => 'boolean',
+            'scheduled_feature' => 'boolean',
             'is_reportaje' => 'boolean',
             'published_at' => 'datetime',
         ];
@@ -90,6 +91,13 @@ class Article extends Model
     public function hasVideo(): bool
     {
         return (bool) ($this->video_path || $this->video_url);
+    }
+
+    public function isScheduled(): bool
+    {
+        return $this->status === 'published'
+            && $this->published_at !== null
+            && $this->published_at->isFuture();
     }
 
     public function getVideoFileUrlAttribute(): ?string

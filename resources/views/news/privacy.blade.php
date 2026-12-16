@@ -25,7 +25,7 @@
             <h2>2. Datos personales que recabamos</h2>
             <p>Para el boletín recabamos tu <strong>correo electrónico</strong>, la fecha de tu consentimiento y el estado de confirmación de la suscripción que solicitas desde el sitio web.</p>
             <p>Para participar en concursos recabamos tu nombre, correo electrónico y el usuario o enlace de un perfil de Facebook o Instagram. Usamos estos datos para gestionar la participación, validar la entrega del premio y avisarte por correo si resultas ganador; participar no te suscribe al boletín.</p>
-            <p>En el caso de colaboradores o integrantes de la redacción con acceso al panel editorial, se resguardan nombre, correo electrónico, rol editorial y credenciales cifradas de acceso.</p>
+            <p>En el caso de colaboradores o integrantes de la redacción con acceso al panel editorial, se resguardan nombre, correo electrónico, rol editorial y credenciales cifradas de acceso. Para proteger el panel, también se registra la dirección IP, el navegador y las acciones editoriales importantes realizadas, como cambios de estado o administración de perfiles.</p>
         </section>
 
         <section class="legal-section">

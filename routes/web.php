@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\BannerController;
 use App\Http\Controllers\Admin\ContestController;
 use App\Http\Controllers\Admin\NewsletterSubscriberController;
@@ -108,6 +109,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     });
 
     Route::middleware('can:manage-users')->group(function () {
+        Route::get('/actividad', [ActivityLogController::class, 'index'])->name('activity.index');
         Route::get('/usuarios', [UserController::class, 'index'])->name('users.index');
         Route::get('/usuarios/crear', [UserController::class, 'create'])->name('users.create');
         Route::post('/usuarios', [UserController::class, 'store'])->name('users.store');

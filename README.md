@@ -39,6 +39,8 @@ Para el desarrollo local en Laragon se utilizan los valores MySQL de `.env.examp
 ## Cómo funciona el panel
 
 - **Noticias:** el editor reúne título, slug editable, contenido enriquecido, imagen de portada, texto alternativo, categoría, etiquetas, SEO y publicación en un solo formulario. Las categorías y etiquetas escritas ahí se crean al guardar.
+- **Programación editorial:** una fecha de publicación futura mantiene la noticia fuera del sitio hasta esa hora. Si se marca como noticia principal, el sistema la promociona en portada al llegar la fecha mediante el scheduler de Laravel.
+- **Registro de actividad:** los perfiles administradores pueden consultar quién creó, editó, programó, publicó o retiró noticias, con fecha, IP y cambios clave en `/admin/actividad`.
 - **Perfiles:** el administrador crea perfiles con permisos de administrador, editor, autor (solo sus borradores) o gestor de estatus (solo publicar y retirar noticias). Las notas incluyen un campo de autor para la firma pública.
 - **Portada y secciones:** elige una sola noticia principal; aparece una vez en la parte superior y no se repite en los bloques. Las demás noticias se pueden ordenar en secciones temáticas, que admiten varias historias y controles para quitarlas.
 - **Direcciones de noticias:** el slug se genera automáticamente a partir del título; al cambiar el título se actualiza y la dirección anterior redirige.
@@ -56,3 +58,9 @@ npm run build
 ```
 
 Los tests utilizan SQLite en memoria; la aplicación y la instalación local usan MySQL. Antes de publicar, configura credenciales, `APP_URL`, `APP_DEBUG=false`, HTTPS, permisos de almacenamiento y un proveedor de correo.
+
+En producción, configura el cron de Laravel para que la promoción de noticias principales programadas se ejecute cada minuto:
+
+```cron
+* * * * * cd /ruta/a/public_html && php artisan schedule:run >> /dev/null 2>&1
+```

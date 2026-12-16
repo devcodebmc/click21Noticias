@@ -8,10 +8,12 @@ use App\Models\HomepageSection;
 use App\Models\NewsletterSubscriber;
 use App\Models\SectionBanner;
 use App\Models\Tag;
+use App\Support\ActivityLogger;
 use App\Support\ArticleHtmlSanitizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -63,6 +65,12 @@ class AdminController extends Controller
             'published' => auth()->user()->hasRole('author')
                 ? Article::where('user_id', auth()->id())->published()->count()
                 : Article::published()->count(),
+            'scheduled' => auth()->user()->hasRole('author')
+                ? 0
+                : Article::query()
+                    ->where('status', 'published')
+                    ->where('published_at', '>', now())
+                    ->count(),
             'drafts' => auth()->user()->hasRole('author')
                 ? Article::where('user_id', auth()->id())->where('status', 'draft')->count()
                 : Article::where('status', 'draft')->count(),
@@ -129,6 +137,14 @@ class AdminController extends Controller
 
     private function saveArticle(Request $request, Article $article): RedirectResponse
     {
+        $before = $article->exists ? [
+            'title' => $article->title,
+            'status' => $article->status,
+            'published_at' => $article->published_at?->toAtomString(),
+            'is_featured' => $article->is_featured,
+            'scheduled_feature' => $article->scheduled_feature,
+        ] : null;
+
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:180'],
             'excerpt' => ['nullable', 'string', 'max:500'],
@@ -160,6 +176,20 @@ class AdminController extends Controller
             $wasExisting = $article->exists;
             $categoryId = $validated['category_id'] ?? null;
             $status = $request->user()->hasRole('author') ? 'draft' : $validated['status'];
+            $publishedAt = $request->user()->hasRole('author')
+                ? null
+                : ($validated['published_at']
+                    ?? $article->published_at
+                    ?? ($status === 'published' ? now() : null));
+            $isScheduled = $status === 'published'
+                && $publishedAt
+                && Carbon::parse($publishedAt)->isFuture();
+            $isFeatured = $status === 'published'
+                && ! $isScheduled
+                && $request->boolean('is_featured');
+            $scheduledFeature = $status === 'published'
+                && $isScheduled
+                && $request->boolean('is_featured');
             $slug = $wasExisting && $validated['title'] === $article->title
                 ? $article->slug
                 : $this->generateArticleSlug($validated['title'], $article->id);
@@ -172,9 +202,6 @@ class AdminController extends Controller
                 ]);
                 $categoryId = $category->id;
             }
-
-            $isFeatured = ($status === 'published')
-                && $request->boolean('is_featured');
 
             if ($isFeatured) {
                 Article::query()
@@ -202,12 +229,9 @@ class AdminController extends Controller
                 'seo_description' => $validated['seo_description'] ?? null,
                 'status' => $status,
                 'is_featured' => $isFeatured,
+                'scheduled_feature' => $scheduledFeature,
                 'is_reportaje' => $request->boolean('is_reportaje'),
-                'published_at' => $request->user()->hasRole('author')
-                    ? null
-                    : ($validated['published_at']
-                        ?? $article->published_at
-                        ?? ($status === 'published' ? now() : null)),
+                'published_at' => $publishedAt,
             ]);
 
             if ($request->hasFile('image')) {
@@ -270,6 +294,33 @@ class AdminController extends Controller
             }
         });
 
+        $article->refresh();
+        $current = [
+            'title' => $article->title,
+            'status' => $article->status,
+            'published_at' => $article->published_at?->toAtomString(),
+            'is_featured' => $article->is_featured,
+            'scheduled_feature' => $article->scheduled_feature,
+        ];
+        $changes = [];
+
+        foreach ($current as $field => $value) {
+            $previousValue = $before[$field] ?? null;
+            if ($before === null || $previousValue !== $value) {
+                $changes[$field] = ['from' => $previousValue, 'to' => $value];
+            }
+        }
+
+        $event = match (true) {
+            $article->isScheduled() => 'article.scheduled',
+            $before === null && $article->status === 'published' => 'article.published',
+            $before === null => 'article.created',
+            ($before['status'] ?? null) !== 'published' && $article->status === 'published' => 'article.published',
+            ($before['status'] ?? null) === 'published' && $article->status === 'draft' => 'article.unpublished',
+            default => 'article.updated',
+        };
+        ActivityLogger::record($event, $article, $changes);
+
         return redirect()
             ->route('admin.dashboard')
             ->with('success', 'La noticia se guardó correctamente.');
@@ -278,6 +329,7 @@ class AdminController extends Controller
     public function destroyArticle(Article $article): RedirectResponse
     {
         Gate::authorize('delete', $article);
+        ActivityLogger::record('article.deleted', $article, ['status' => ['from' => $article->status, 'to' => null]]);
         if ($article->featured_image && ! str_starts_with($article->featured_image, 'http://') && ! str_starts_with($article->featured_image, 'https://')) {
             Storage::disk('public')->delete($article->featured_image);
         }
@@ -310,10 +362,15 @@ class AdminController extends Controller
             'status' => ['required', Rule::in(['draft', 'published'])],
         ]);
 
+        $beforeStatus = $article->status;
         $article->update([
             'status' => $validated['status'],
             'published_at' => $validated['status'] === 'published' ? ($article->published_at ?? now()) : null,
             'is_featured' => $validated['status'] === 'published' && $article->is_featured,
+            'scheduled_feature' => false,
+        ]);
+        ActivityLogger::record('article.status_changed', $article, [
+            'status' => ['from' => $beforeStatus ?? null, 'to' => $article->status],
         ]);
 
         return back()->with('success', 'El estatus de la noticia se actualizó correctamente.');
@@ -338,6 +395,7 @@ class AdminController extends Controller
 
             $article->update(['is_featured' => true]);
         });
+        ActivityLogger::record('article.featured', $article);
 
         return back()->with('success', 'La noticia principal de la portada se actualizó correctamente.');
     }

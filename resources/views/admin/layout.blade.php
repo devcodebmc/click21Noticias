@@ -42,6 +42,7 @@
             @endcan
             @can('manage-users')
                 <a class="sidebar-link {{ request()->routeIs('admin.users.*') ? 'is-current' : '' }}" href="{{ route('admin.users.index') }}" title="Perfiles"><span aria-hidden="true">@include('components.icon', ['name' => 'users', 'size' => 16])</span> <span class="sidebar-link-text">Perfiles</span></a>
+                <a class="sidebar-link {{ request()->routeIs('admin.activity.*') ? 'is-current' : '' }}" href="{{ route('admin.activity.index') }}" title="Registro de actividad"><span aria-hidden="true">◷</span> <span class="sidebar-link-text">Actividad</span></a>
             @endcan
             <div class="sidebar-note"><strong>Tu espacio de noticias.</strong><p>Escribe, organiza y comparte las historias que hacen comunidad.</p></div>
             <span class="sidebar-bottom">CLICK 21 NOTICIAS · {{ now()->year }}</span>
