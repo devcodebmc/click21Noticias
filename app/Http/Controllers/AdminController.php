@@ -88,6 +88,22 @@ class AdminController extends Controller
         return $this->articleForm($article);
     }
 
+    public function previewArticle(Article $article): View
+    {
+        Gate::authorize('update', $article);
+        $article->load(['category', 'author', 'tags']);
+
+        $relatedArticles = Article::published()
+            ->where('id', '!=', $article->id)
+            ->when($article->category_id, fn ($query) => $query->where('category_id', $article->category_id))
+            ->with('category')
+            ->latest('published_at')
+            ->limit(3)
+            ->get();
+
+        return view('news.article', compact('article', 'relatedArticles'));
+    }
+
     private function articleForm(Article $article): View
     {
         $categories = Category::query()->orderBy('name')->get();
@@ -452,6 +468,18 @@ class AdminController extends Controller
         if ($featuredId && ! Article::published()->whereKey($featuredId)->exists()) {
             throw ValidationException::withMessages([
                 'featured_article_id' => 'La noticia principal debe estar publicada.',
+            ]);
+        }
+
+        $featuredIsInSection = $featuredId
+            ? collect($validated['sections'])
+                ->flatMap(fn (array $section) => $section['articles'] ?? [])
+                ->contains(fn ($articleId) => (int) $articleId === $featuredId)
+            : false;
+
+        if ($featuredIsInSection) {
+            throw ValidationException::withMessages([
+                'featured_article_id' => 'La noticia principal no puede repetirse dentro de una sección de la portada.',
             ]);
         }
 

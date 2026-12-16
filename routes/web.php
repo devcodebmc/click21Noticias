@@ -12,6 +12,14 @@ use App\Http\Controllers\PublicNewsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PublicNewsController::class, 'home'])->name('home');
+Route::get('/sitemap.xml', [PublicNewsController::class, 'sitemap'])->name('news.sitemap');
+Route::get('/rss.xml', [PublicNewsController::class, 'rss'])->name('news.rss');
+Route::get('/robots.txt', function () {
+    $robots = file_get_contents(public_path('robots.txt')) ?: '';
+
+    return response($robots, 200)
+        ->header('Content-Type', 'text/plain; charset=UTF-8');
+})->name('robots');
 Route::get('/buscar', [PublicNewsController::class, 'search'])->name('news.search');
 Route::get('/reportajes', [PublicNewsController::class, 'reportajes'])->name('news.reportajes');
 Route::get('/concursos', [PublicContestController::class, 'index'])->name('contests.index');
@@ -36,6 +44,14 @@ Route::middleware('guest')->group(function () {
     Route::post('/admin/login', [AuthController::class, 'store'])
         ->middleware('throttle:5,1')
         ->name('admin.login.store');
+    Route::get('/admin/recuperar', [AuthController::class, 'createPasswordReset'])->name('admin.password.request');
+    Route::post('/admin/recuperar', [AuthController::class, 'sendPasswordReset'])
+        ->middleware('throttle:3,1')
+        ->name('admin.password.email');
+    Route::get('/admin/restablecer/{token}', [AuthController::class, 'createNewPassword'])->name('admin.password.reset');
+    Route::post('/admin/restablecer', [AuthController::class, 'resetPassword'])
+        ->middleware('throttle:5,1')
+        ->name('admin.password.update');
 });
 
 Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
@@ -44,6 +60,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/articulos/crear', [AdminController::class, 'createArticle'])->name('articles.create');
     Route::post('/articulos', [AdminController::class, 'storeArticle'])->name('articles.store');
     Route::get('/articulos/{article}/editar', [AdminController::class, 'editArticle'])->name('articles.edit');
+    Route::get('/articulos/{article}/previsualizar', [AdminController::class, 'previewArticle'])->name('articles.preview');
     Route::put('/articulos/{article}', [AdminController::class, 'updateArticle'])->name('articles.update');
     Route::delete('/articulos/{article}', [AdminController::class, 'destroyArticle'])->name('articles.destroy');
     Route::middleware('can:manage-editorial')->patch('/articulos/{article}/principal', [AdminController::class, 'featureArticle'])

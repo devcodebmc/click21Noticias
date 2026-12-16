@@ -105,7 +105,7 @@
             @empty
                 <div class="admin-panel empty-admin"><h2>La portada empieza con una sección.</h2><p>Crea la primera en el panel de secciones y después arrastra tus historias favoritas.</p></div>
             @endforelse
-            <section class="admin-panel section-manager">
+            <section class="admin-panel banner-manager">
                 <div class="panel-heading"><div><span class="eyebrow">ESTRUCTURA DE LA PORTADA</span><h2>Gestionar secciones de portada</h2></div></div>
                 <p>Crea secciones y administra su nombre o visibilidad desde este mismo lugar.</p>
                 <form action="{{ route('admin.sections.store') }}" method="post" class="section-create-form editor-form">

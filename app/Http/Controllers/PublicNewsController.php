@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 class PublicNewsController extends Controller
 {
@@ -190,5 +191,31 @@ class PublicNewsController extends Controller
     public function terms(): View
     {
         return view('news.terms');
+    }
+
+    public function sitemap(): Response
+    {
+        $articles = Article::published()
+            ->with('category')
+            ->latest('published_at')
+            ->get();
+        $categories = Category::where('is_active', true)->orderBy('name')->get();
+
+        return response()
+            ->view('news.sitemap', compact('articles', 'categories'))
+            ->header('Content-Type', 'application/xml; charset=UTF-8');
+    }
+
+    public function rss(): Response
+    {
+        $articles = Article::published()
+            ->with(['category', 'author'])
+            ->latest('published_at')
+            ->limit(30)
+            ->get();
+
+        return response()
+            ->view('news.rss', compact('articles'))
+            ->header('Content-Type', 'application/rss+xml; charset=UTF-8');
     }
 }

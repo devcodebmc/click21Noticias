@@ -9,7 +9,14 @@
 @section('content')
     <div class="admin-page-heading">
         <div><a class="back-home" href="{{ route('admin.dashboard') }}">@include('components.icon', ['name' => 'arrow-left', 'size' => 13]) Todas las noticias</a><span class="eyebrow">ESCRITURA EDITORIAL</span><h1>{{ $article->exists ? 'Editar historia' : 'Una historia nueva.' }}</h1><p>Cuéntala con claridad. Nosotros te ayudamos a llevarla más lejos.</p></div>
-        @if($article->exists && $article->status === 'published')<a class="button button-outline" href="{{ route('news.article', $article->slug) }}" target="_blank" rel="noopener">Ver publicada @include('components.icon', ['name' => 'arrow-up-right', 'size' => 13])</a>@endif
+        @if($article->exists)
+            <div class="heading-actions">
+                <a class="button button-outline" href="{{ route('admin.articles.preview', $article) }}" target="_blank" rel="noopener">Vista previa @include('components.icon', ['name' => 'arrow-up-right', 'size' => 13])</a>
+                @if($article->status === 'published')
+                    <a class="button button-outline" href="{{ route('news.article', $article->slug) }}" target="_blank" rel="noopener">Ver publicada @include('components.icon', ['name' => 'arrow-up-right', 'size' => 13])</a>
+                @endif
+            </div>
+        @endif
     </div>
     <form class="article-editor editor-form" action="{{ $article->exists ? route('admin.articles.update', $article) : route('admin.articles.store') }}" method="post" enctype="multipart/form-data">
         @csrf

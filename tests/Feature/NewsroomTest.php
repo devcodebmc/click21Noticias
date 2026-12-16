@@ -15,6 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
@@ -1295,6 +1296,65 @@ class NewsroomTest extends TestCase
             ->assertOk()
             ->assertSee('REPORTAJE')
             ->assertSee('facebook.com/plugins/video.php', false);
+    }
+
+    public function test_sitemap_rss_and_security_headers_are_available(): void
+    {
+        $category = Category::create(['name' => 'Ciudad', 'slug' => 'ciudad']);
+        $article = $this->publishedArticle($category);
+
+        $this->get(route('news.sitemap'))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/xml; charset=UTF-8')
+            ->assertSee(route('news.article', $article->slug), false);
+
+        $this->get(route('news.rss'))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/rss+xml; charset=UTF-8')
+            ->assertSee($article->title);
+
+        $this->get('/')
+            ->assertHeader('x-content-type-options', 'nosniff')
+            ->assertHeader('x-frame-options', 'SAMEORIGIN')
+            ->assertHeader('referrer-policy', 'strict-origin-when-cross-origin');
+
+        $this->get('/robots.txt')
+            ->assertSee('Sitemap: /sitemap.xml');
+    }
+
+    public function test_editors_can_preview_drafts_and_password_reset_is_available(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+        $draft = Article::create([
+            'user_id' => $editor->id,
+            'title' => 'Nota pendiente',
+            'slug' => 'nota-pendiente',
+            'body' => '<p>Contenido pendiente de aprobación.</p>',
+            'status' => 'draft',
+        ]);
+
+        $this->actingAs($editor)
+            ->get(route('admin.articles.preview', $draft))
+            ->assertOk()
+            ->assertSee('Nota pendiente')
+            ->assertSee('Contenido pendiente de aprobación.');
+
+        $this->post(route('admin.logout'))->assertRedirect(route('admin.login'));
+
+        $this->get(route('admin.password.request'))
+            ->assertOk()
+            ->assertSee('RECUPERAR ACCESO');
+
+        Notification::fake();
+        $this->post(route('admin.password.email'), [
+            'email' => $editor->email,
+        ])->assertRedirect()
+            ->assertSessionHas('status');
+
+        Notification::assertSentTo(
+            $editor,
+            \Illuminate\Auth\Notifications\ResetPassword::class,
+        );
     }
 
     private function publishedArticle(?Category $category = null): Article

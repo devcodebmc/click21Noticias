@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#fff8f4">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <meta name="description" content="@yield('meta_description', 'Historias locales, cultura y actualidad contadas desde cerca. Lee Click 21 Noticias.')">
+    <link rel="alternate" type="application/rss+xml" title="Click 21 Noticias" href="{{ route('news.rss') }}">
     <meta property="og:site_name" content="Click 21 Noticias">
     <meta property="og:locale" content="es_MX">
     <meta property="og:title" content="@yield('og_title', 'Click 21 Noticias | La ciudad, de cerca')">
@@ -31,6 +32,7 @@
                 'description' => $article->seo_description ?: $article->excerpt,
                 'image' => $article->featured_image_url,
                 'datePublished' => $article->published_at?->toAtomString(),
+                'dateModified' => $article->updated_at?->toAtomString(),
                 'author' => ['@type' => 'Person', 'name' => $article->author_name ?: ($article->author?->name ?? 'Redacción Click 21')],
                 'publisher' => ['@type' => 'Organization', 'name' => 'Click 21 Noticias'],
             ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}

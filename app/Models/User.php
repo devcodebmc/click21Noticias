@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Auth\Notifications\ResetPassword;
 
 #[Fillable(['name', 'email', 'password', 'role'])]
 #[Hidden(['password', 'remember_token'])]
@@ -41,6 +42,19 @@ class User extends Authenticatable
     public function roleLabel(): string
     {
         return self::ROLES[$this->role] ?? 'Perfil sin asignar';
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        $notification = new ResetPassword($token);
+        $notification->createUrlUsing(fn (User $user, string $resetToken): string =>
+            route('admin.password.reset', [
+                'token' => $resetToken,
+                'email' => $user->email,
+            ])
+        );
+
+        $this->notify($notification);
     }
 
     public function articles(): HasMany
