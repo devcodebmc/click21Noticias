@@ -39,7 +39,8 @@ Para el desarrollo local en Laragon se utilizan los valores MySQL de `.env.examp
 ## Cómo funciona el panel
 
 - **Noticias:** el editor reúne título, slug editable, contenido enriquecido, imagen de portada, texto alternativo, categoría, etiquetas, SEO y publicación en un solo formulario. Las categorías y etiquetas escritas ahí se crean al guardar.
-- **Programación editorial:** una fecha de publicación futura mantiene la noticia fuera del sitio hasta esa hora. La portada comprueba cada minuto si hay nuevo contenido y actualiza sus noticias sin recargar la página. Si se marca como noticia principal, el sistema la promociona al llegar la fecha mediante el scheduler de Laravel.
+- **Programación editorial:** una fecha de publicación futura mantiene la noticia fuera del sitio hasta esa hora. Según el intervalo configurado, la portada comprueba si hay nuevo contenido y actualiza sus noticias sin recargar la página. Si se marca como noticia principal, el sistema la promociona al llegar la fecha mediante el scheduler de Laravel.
+- **Configuración de portada:** un administrador puede desactivar o cambiar el intervalo de actualización automática desde `/admin/configuracion` (1, 2, 5 o 10 minutos).
 - **Registro de actividad:** los perfiles administradores pueden consultar quién creó, editó, programó, publicó o retiró noticias, con fecha, IP y cambios clave en `/admin/actividad`.
 - **Perfiles:** el administrador crea perfiles con permisos de administrador, editor, autor (solo sus borradores) o gestor de estatus (solo publicar y retirar noticias). Las notas incluyen un campo de autor para la firma pública.
 - **Portada y secciones:** elige una sola noticia principal; aparece una vez en la parte superior y no se repite en los bloques. Las demás noticias se pueden ordenar en secciones temáticas, que admiten varias historias y controles para quitarlas.

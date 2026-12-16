@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\BannerController;
 use App\Http\Controllers\Admin\ContestController;
 use App\Http\Controllers\Admin\NewsletterSubscriberController;
+use App\Http\Controllers\Admin\SiteSettingController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
@@ -110,6 +111,8 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     });
 
     Route::middleware('can:manage-users')->group(function () {
+        Route::get('/configuracion', [SiteSettingController::class, 'edit'])->name('settings.edit');
+        Route::put('/configuracion', [SiteSettingController::class, 'update'])->name('settings.update');
         Route::get('/actividad', [ActivityLogController::class, 'index'])->name('activity.index');
         Route::get('/usuarios', [UserController::class, 'index'])->name('users.index');
         Route::get('/usuarios/crear', [UserController::class, 'create'])->name('users.create');

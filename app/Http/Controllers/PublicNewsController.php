@@ -6,6 +6,7 @@ use App\Models\Article;
 use App\Models\Category;
 use App\Models\HomepageSection;
 use App\Models\SectionBanner;
+use App\Models\SiteSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,23 +17,35 @@ class PublicNewsController extends Controller
 {
     public function home(): View
     {
-        $version = $this->homeContentVersion();
+        $pollInterval = SiteSetting::homePollInterval();
+        $version = $pollInterval > 0 ? $this->homeContentVersion() : null;
 
         return view('news.home', [
             ...$this->homeData(),
             'homeVersion' => $version,
+            'homePollInterval' => $pollInterval,
         ]);
     }
 
     public function homeUpdates(Request $request): Response
     {
+        $pollInterval = SiteSetting::homePollInterval();
+        $headers = [
+            'Cache-Control' => 'no-store',
+            'X-Home-Poll-Interval' => (string) $pollInterval,
+        ];
+
+        if ($pollInterval === 0) {
+            return response('', 204)->withHeaders($headers);
+        }
+
         $validated = $request->validate([
             'version' => ['required', 'string', 'size:64'],
         ]);
         $version = $this->homeContentVersion();
 
         if (hash_equals($version, $validated['version'])) {
-            return response('', 204)->header('Cache-Control', 'no-store');
+            return response('', 204)->withHeaders($headers);
         }
 
         $homeData = $this->homeData();
@@ -41,8 +54,9 @@ class PublicNewsController extends Controller
             ->view('news.home', [
                 ...$homeData,
                 'homeVersion' => $version,
+                'homePollInterval' => $pollInterval,
             ])
-            ->header('Cache-Control', 'no-store');
+            ->withHeaders($headers);
     }
 
     /**

@@ -13,6 +13,7 @@ use App\Models\ContestEntry;
 use App\Models\HomepageSection;
 use App\Models\NewsletterSubscriber;
 use App\Models\SectionBanner;
+use App\Models\SiteSetting;
 use App\Models\User;
 use Database\Seeders\LocalContestSeeder;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -1453,13 +1454,87 @@ class NewsroomTest extends TestCase
             ->assertOk()
             ->assertSee('Registro de actividad')
             ->assertSee('Borrador de auditoría')
-            ->assertSee('Noticia creada');
+            ->assertSee('Noticia creada')
+            ->assertSee('<details class="activity-log-item"', false)
+            ->assertSee('activity-search', false);
+
+        $this->get(route('admin.activity.index', [
+            'tipo' => 'noticias',
+            'q' => 'Borrador de auditoría',
+        ]))
+            ->assertOk()
+            ->assertSee('Borrador de auditoría');
+
+        ActivityLog::create([
+            'event' => 'article.updated',
+            'subject_type' => 'Article',
+            'subject_label' => 'Reporte 100% local',
+        ]);
+        ActivityLog::create([
+            'event' => 'article.updated',
+            'subject_type' => 'Article',
+            'subject_label' => 'Reporte 100x local',
+        ]);
+        $this->get(route('admin.activity.index', ['q' => '100%']))
+            ->assertOk()
+            ->assertSee('Reporte 100% local')
+            ->assertDontSee('Reporte 100x local');
+
+        $this->get(route('admin.activity.index', ['tipo' => 'perfiles']))
+            ->assertOk()
+            ->assertSee('No encontramos actividad con esos filtros.');
 
         $this->actingAs($editor)
             ->get(route('admin.activity.index'))
             ->assertForbidden();
 
         $this->assertSame(1, ActivityLog::where('event', 'article.created')->count());
+    }
+
+    public function test_admin_can_configure_homepage_polling_and_disable_live_updates(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.settings.edit'))
+            ->assertOk()
+            ->assertSee('Actualizar la portada automáticamente')
+            ->assertSee('Cada 5 minutos')
+            ->assertSee('role="switch"', false)
+            ->assertSee('type="radio"', false)
+            ->assertDontSee('<select', false);
+
+        $this->put(route('admin.settings.update'), [
+            'home_poll_enabled' => '1',
+            'home_poll_interval' => '300',
+        ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertSame(300, SiteSetting::homePollInterval());
+        $homeResponse = $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('data-home-poll-interval="300"', false);
+        preg_match('/data-home-version="([a-f0-9]{64})"/', $homeResponse->getContent(), $matches);
+
+        $this->get(route('news.home-updates', ['version' => $matches[1]]))
+            ->assertNoContent()
+            ->assertHeader('x-home-poll-interval', '300');
+
+        $this->put(route('admin.settings.update'), [])->assertRedirect();
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertDontSee('data-live-home', false);
+
+        $this->get(route('news.home-updates', ['version' => str_repeat('a', 64)]))
+            ->assertNoContent()
+            ->assertHeader('x-home-poll-interval', '0');
+
+        $editor = User::factory()->create(['role' => 'editor']);
+        $this->actingAs($editor)
+            ->get(route('admin.settings.edit'))
+            ->assertForbidden();
     }
 
     private function publishedArticle(?Category $category = null): Article

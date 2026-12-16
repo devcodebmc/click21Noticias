@@ -2,8 +2,6 @@
 
 @section('title', 'Click 21 Noticias | La ciudad, de cerca')
 @section('meta_description', 'Noticias locales, historias de cultura y gastronomía, y voces de nuestra comunidad. Click 21, la ciudad de cerca.')
-@section('live-home', true)
-
 @section('content')
     @if($featured)
         <section class="lead-grid site-wrap" aria-labelledby="lead-title" data-reveal="up">

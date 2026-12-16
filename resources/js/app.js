@@ -5,13 +5,41 @@ import '@josecienty/nice-alert/style.css';
 window.NiceAlert = NiceAlert;
 
 document.addEventListener('DOMContentLoaded', () => {
+    const homePollToggle = document.querySelector('[data-home-poll-toggle]');
+    const homePollOptions = document.querySelector('[data-home-poll-options]');
+
+    if (homePollToggle && homePollOptions) {
+        const syncHomePollControls = () => {
+            homePollToggle.setAttribute('aria-checked', String(homePollToggle.checked));
+            homePollOptions.disabled = !homePollToggle.checked;
+            homePollOptions.classList.toggle('is-disabled', !homePollToggle.checked);
+        };
+
+        homePollToggle.addEventListener('change', syncHomePollControls);
+        syncHomePollControls();
+    }
+
     const liveHome = document.querySelector('[data-live-home]');
 
     if (liveHome) {
         let isCheckingHome = false;
+        let pollInterval = Number(liveHome.dataset.homePollInterval);
 
-        window.setInterval(async () => {
-            if (isCheckingHome || document.visibilityState !== 'visible') return;
+        const scheduleHomeCheck = () => {
+            if (pollInterval <= 0) return;
+            window.setTimeout(checkHomeForUpdates, pollInterval * 1000);
+        };
+
+        const checkHomeForUpdates = async () => {
+            if (isCheckingHome) {
+                scheduleHomeCheck();
+                return;
+            }
+
+            if (document.visibilityState !== 'visible') {
+                scheduleHomeCheck();
+                return;
+            }
 
             isCheckingHome = true;
 
@@ -23,6 +51,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     headers: { Accept: 'text/html' },
                     cache: 'no-store',
                 });
+
+                const intervalHeader = response.headers.get('X-Home-Poll-Interval');
+                if (intervalHeader !== null) {
+                    const serverInterval = Number(intervalHeader);
+                    if (Number.isFinite(serverInterval) && serverInterval >= 0) {
+                        pollInterval = serverInterval;
+                        liveHome.dataset.homePollInterval = String(serverInterval);
+                    }
+                }
 
                 if (response.status === 204) return;
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -40,8 +77,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 console.error('No se pudo actualizar la portada en vivo.', error);
             } finally {
                 isCheckingHome = false;
+                scheduleHomeCheck();
             }
-        }, 60000);
+        };
+
+        scheduleHomeCheck();
     }
 
     document.querySelectorAll('[data-nice-alert]').forEach((flash) => {

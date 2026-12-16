@@ -208,10 +208,11 @@
         </div>
     </nav>
     <main
-        @if(View::hasSection('live-home'))
+        @if(isset($homePollInterval) && $homePollInterval > 0)
             data-live-home
             data-home-updates-url="{{ route('news.home-updates') }}"
             data-home-version="{{ $homeVersion }}"
+            data-home-poll-interval="{{ $homePollInterval }}"
         @endif
     >
         @yield('content')
