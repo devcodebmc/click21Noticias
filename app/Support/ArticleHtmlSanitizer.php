@@ -90,6 +90,11 @@ class ArticleHtmlSanitizer
                 }
             }
 
+            if ($tag === 'img') {
+                $child->setAttribute('loading', 'lazy');
+                $child->setAttribute('decoding', 'async');
+            }
+
             self::sanitizeChildren($child);
         }
     }

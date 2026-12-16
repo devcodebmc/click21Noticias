@@ -8,7 +8,7 @@
             <article class="lead-story">
                 <a class="lead-image" href="{{ route('news.article', $featured->slug) }}" tabindex="-1" aria-hidden="true">
                     @if($featured->featured_image)
-                        <img src="{{ $featured->featured_image_url }}" alt="{{ $featured->image_alt ?: $featured->title }}" fetchpriority="high">
+                        <img src="{{ $featured->featured_image_url }}" alt="{{ $featured->image_alt ?: $featured->title }}" fetchpriority="high" decoding="async">
                     @else
                         <span class="image-placeholder">CLICK 21</span>
                     @endif
@@ -33,7 +33,7 @@
                     <article class="aside-story" data-reveal="up">
                         <a class="aside-image" href="{{ route('news.article', $asideArticle->slug) }}" tabindex="-1" aria-hidden="true">
                             @if($asideArticle->featured_image)
-                                <img src="{{ $asideArticle->featured_image_url }}" alt="" loading="lazy">
+                                <img src="{{ $asideArticle->featured_image_url }}" alt="" loading="lazy" decoding="async">
                             @else
                                 <span class="image-placeholder">C21</span>
                             @endif
@@ -58,11 +58,11 @@
                         <span class="banner-label">PUBLICIDAD LOCAL</span>
                         @if($homeSquareBanner->target_url)
                             <a class="banner-slot-media home-aside-banner-media" href="{{ $homeSquareBanner->target_url }}" target="_blank" rel="noopener noreferrer sponsored">
-                                <img src="{{ $homeSquareBanner->image_url }}" alt="{{ $homeSquareBanner->title }}" loading="lazy">
+                                <img src="{{ $homeSquareBanner->image_url }}" alt="{{ $homeSquareBanner->title }}" loading="lazy" decoding="async">
                             </a>
                         @else
                             <div class="banner-slot-media home-aside-banner-media">
-                                <img src="{{ $homeSquareBanner->image_url }}" alt="{{ $homeSquareBanner->title }}" loading="lazy">
+                                <img src="{{ $homeSquareBanner->image_url }}" alt="{{ $homeSquareBanner->title }}" loading="lazy" decoding="async">
                             </div>
                         @endif
                         <strong class="banner-slot-title">{{ $homeSquareBanner->title }}</strong>
@@ -115,11 +115,11 @@
                                 <span class="banner-label">PUBLICIDAD LOCAL</span>
                                 @if($banner->target_url)
                                     <a class="banner-slot-media" href="{{ $banner->target_url }}" target="_blank" rel="noopener noreferrer sponsored">
-                                        <img src="{{ $banner->image_url }}" alt="{{ $banner->title }}" loading="lazy">
+                                        <img src="{{ $banner->image_url }}" alt="{{ $banner->title }}" loading="lazy" decoding="async">
                                     </a>
                                 @else
                                     <div class="banner-slot-media">
-                                        <img src="{{ $banner->image_url }}" alt="{{ $banner->title }}" loading="lazy">
+                                        <img src="{{ $banner->image_url }}" alt="{{ $banner->title }}" loading="lazy" decoding="async">
                                     </div>
                                 @endif
                                 <strong class="banner-slot-title">{{ $banner->title }}</strong>
@@ -212,11 +212,11 @@
             <span class="banner-label">PUBLICIDAD LOCAL · {{ $fullBanner->title }}</span>
             @if($fullBanner->target_url)
                 <a class="full-banner-media" href="{{ $fullBanner->target_url }}" target="_blank" rel="noopener noreferrer sponsored">
-                    <img src="{{ $fullBanner->image_url }}" alt="{{ $fullBanner->title }}" loading="lazy">
+                    <img src="{{ $fullBanner->image_url }}" alt="{{ $fullBanner->title }}" loading="lazy" decoding="async">
                 </a>
             @else
                 <div class="full-banner-media">
-                    <img src="{{ $fullBanner->image_url }}" alt="{{ $fullBanner->title }}" loading="lazy">
+                    <img src="{{ $fullBanner->image_url }}" alt="{{ $fullBanner->title }}" loading="lazy" decoding="async">
                 </div>
             @endif
         </aside>

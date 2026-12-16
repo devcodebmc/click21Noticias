@@ -1,7 +1,7 @@
 <article class="story-card" data-reveal="up">
     <a class="story-image" href="{{ route('news.article', $card->slug) }}" tabindex="-1" aria-hidden="true">
         @if($card->featured_image)
-            <img src="{{ $card->featured_image_url }}" alt="{{ $card->image_alt ?: $card->title }}" loading="lazy">
+            <img src="{{ $card->featured_image_url }}" alt="{{ $card->image_alt ?: $card->title }}" loading="lazy" decoding="async">
         @else
             <span class="image-placeholder" aria-hidden="true">C21</span>
         @endif

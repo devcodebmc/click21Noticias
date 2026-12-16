@@ -27,7 +27,7 @@
                     <article class="contest-card" data-reveal="up">
                         <a class="contest-card-media" href="{{ route('contests.show', $contest->slug) }}">
                             @if($contest->image_url)
-                                <img src="{{ $contest->image_url }}" alt="{{ $contest->title }}" loading="lazy">
+                                <img src="{{ $contest->image_url }}" alt="{{ $contest->title }}" loading="lazy" decoding="async">
                             @else
                                 <span class="image-placeholder" aria-hidden="true">C21</span>
                             @endif

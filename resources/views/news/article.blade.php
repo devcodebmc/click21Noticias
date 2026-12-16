@@ -36,7 +36,7 @@
         </header>
         @if($article->featured_image)
             <figure class="article-cover" data-reveal="up">
-                <img src="{{ $article->featured_image_url }}" alt="{{ $article->image_alt ?: $article->title }}">
+                <img src="{{ $article->featured_image_url }}" alt="{{ $article->image_alt ?: $article->title }}" fetchpriority="high" decoding="async">
                 @if($article->image_alt)<figcaption>{{ $article->image_alt }}</figcaption>@endif
             </figure>
         @endif
@@ -44,7 +44,7 @@
             <section class="article-video-wrap" aria-label="Video del reportaje" data-reveal="up">
                 @if($article->video_source === 'upload' && $article->video_path)
                     <div class="article-video-frame">
-                        <video controls preload="metadata" playsinline src="{{ $article->video_file_url }}"></video>
+                        <video controls preload="none" playsinline @if($article->featured_image_url) poster="{{ $article->featured_image_url }}" @endif src="{{ $article->video_file_url }}"></video>
                     </div>
                 @elseif($article->embed_video_url)
                     <div class="article-video-frame">
@@ -58,7 +58,7 @@
                     </div>
                 @elseif($article->isDirectVideoUrl())
                     <div class="article-video-frame">
-                        <video controls preload="metadata" playsinline src="{{ $article->video_url }}"></video>
+                        <video controls preload="none" playsinline @if($article->featured_image_url) poster="{{ $article->featured_image_url }}" @endif src="{{ $article->video_url }}"></video>
                     </div>
                 @elseif($article->video_url)
                     <div class="article-video-external">

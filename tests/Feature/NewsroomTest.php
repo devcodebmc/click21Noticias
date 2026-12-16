@@ -747,7 +747,7 @@ class NewsroomTest extends TestCase
             'title' => 'Una historia de nuestra ciudad',
             'excerpt' => 'Historias locales contadas desde cerca.',
             'author_name' => 'Luz Martínez',
-            'body' => '<p>Una historia <script>alert(1)</script><a href="javascript:alert(1)" onclick="alert(1)">segura</a>.</p>',
+            'body' => '<p>Una historia <script>alert(1)</script><a href="javascript:alert(1)" onclick="alert(1)">segura</a>.</p><img src="/storage/articles/content/mercado.webp" alt="El mercado">',
             'category_id' => $category->id,
             'tags' => 'comunidad, cultura',
             'image' => UploadedFile::fake()->image('historia.jpg'),
@@ -765,13 +765,17 @@ class NewsroomTest extends TestCase
         $this->assertTrue($article->is_featured);
         $this->assertStringNotContainsString('<script', $article->body);
         $this->assertStringNotContainsString('javascript:', $article->body);
+        $this->assertStringContainsString('loading="lazy"', $article->body);
+        $this->assertStringContainsString('decoding="async"', $article->body);
         $this->assertCount(2, $article->tags);
         Storage::disk('public')->assertExists($article->featured_image);
 
         $this->get('/noticias/'.$article->slug)
             ->assertOk()
             ->assertSeeText('Por Luz Martínez')
-            ->assertSeeText('Una historia segura');
+            ->assertSeeText('Una historia segura')
+            ->assertSee('loading="lazy"', false)
+            ->assertSee('fetchpriority="high"', false);
     }
 
     public function test_authors_can_only_save_their_own_stories_as_drafts(): void
@@ -1332,12 +1336,29 @@ class NewsroomTest extends TestCase
         $this->get(route('news.reportajes'))
             ->assertOk()
             ->assertSee('Crónica del mercado local')
-            ->assertSee('VIDEO');
+            ->assertSee('VIDEO')
+            ->assertSee('loading="lazy"', false);
 
         $this->get('/noticias/cronica-del-mercado-local')
             ->assertOk()
             ->assertSee('REPORTAJE')
             ->assertSee('facebook.com/plugins/video.php', false);
+
+        $directVideo = Article::create([
+            'title' => 'Video del barrio',
+            'slug' => 'video-del-barrio',
+            'body' => '<p>Video.</p>',
+            'status' => 'published',
+            'published_at' => now(),
+            'video_source' => 'url',
+            'video_url' => 'https://videos.example.test/cronica.mp4',
+            'featured_image' => 'articles/mercado.webp',
+        ]);
+
+        $this->get(route('news.article', $directVideo->slug))
+            ->assertOk()
+            ->assertSee('preload="none"', false)
+            ->assertSee('poster="'.asset('storage/articles/mercado.webp').'"', false);
     }
 
     public function test_sitemap_rss_and_security_headers_are_available(): void

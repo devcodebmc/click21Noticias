@@ -24,7 +24,7 @@
         <div class="contest-detail-info">
             @if($contest->image_url)
                 <figure class="contest-cover">
-                    <img src="{{ $contest->image_url }}" alt="{{ $contest->title }}">
+                    <img src="{{ $contest->image_url }}" alt="{{ $contest->title }}" fetchpriority="high" decoding="async">
                 </figure>
             @endif
 
