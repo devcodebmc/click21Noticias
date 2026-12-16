@@ -27,6 +27,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-users', fn (User $user): bool => $user->hasRole('admin'));
 
         View::composer('news.layout', function ($view): void {
+            $categories = Category::where('is_active', true)->orderBy('name')->get();
             $socials = collect(config('socials', []))
                 ->filter(fn ($url) => is_string($url)
                     && filter_var($url, FILTER_VALIDATE_URL)
@@ -34,7 +35,7 @@ class AppServiceProvider extends ServiceProvider
 
             $view
                 ->with('socials', $socials)
-                ->with('categories', Category::where('is_active', true)->orderBy('name')->get());
+                ->with('categories', $categories);
         });
     }
 }

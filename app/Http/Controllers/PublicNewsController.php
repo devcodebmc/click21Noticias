@@ -140,12 +140,28 @@ class PublicNewsController extends Controller
         $published = Article::published()
             ->selectRaw('COUNT(*) as total, MAX(id) as latest_id, MAX(updated_at) as latest_update, MAX(published_at) as latest_publication')
             ->first();
+        $banners = SectionBanner::query()
+            ->selectRaw('COUNT(*) as total, MAX(updated_at) as latest_update, MAX(expires_at) as latest_expiration')
+            ->first();
+        $sections = HomepageSection::query()
+            ->selectRaw('COUNT(*) as total, MAX(updated_at) as latest_update')
+            ->first();
+        $categories = Category::query()
+            ->selectRaw('COUNT(*) as total, MAX(updated_at) as latest_update')
+            ->first();
 
         return hash('sha256', implode('|', [
             (string) $published->total,
             (string) $published->latest_id,
             (string) $published->latest_update,
             (string) $published->latest_publication,
+            (string) $banners->total,
+            (string) $banners->latest_update,
+            (string) $banners->latest_expiration,
+            (string) $sections->total,
+            (string) $sections->latest_update,
+            (string) $categories->total,
+            (string) $categories->latest_update,
         ]));
     }
 
